@@ -576,7 +576,7 @@ test("standalone tools/ssot-lint module has zero Go dependency on ssotctl", () =
     if (rel.startsWith("tools/ssot-lint/dist/")) continue;
     if (!/\.(?:go|mod)$/.test(rel)) continue;
     const text = fs.readFileSync(file, "utf8");
-    if (text.includes("plugins/tdle") || text.includes("truth-driven-lifecycle-engineering/cli")) {
+    if (text.includes("truth-driven-lifecycle-engineering/cli") || /\breplace\s+[^\n]*=>\s*\.\./.test(text)) {
       coupled.push(rel);
     }
   }

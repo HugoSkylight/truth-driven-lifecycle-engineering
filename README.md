@@ -134,8 +134,8 @@ truth-driven-lifecycle-engineering/
 | | `to-story` | L2 User Story（SPIDR `Path`/`Rule` + `AC/EX`）产出与校验 |
 | | `to-architecture` | L3 深模块架构（`ownership.md`、`modules/` 4 列 `## Seams`、`system-overview.md`）与按需领域模型（`docs/domain/`）；支持轻量合层直入 `to-contract` |
 | | `to-contract` | L4 薄黑盒 Coding Design Contract（UML/状态机/时序 + `FT/PBT` 台账 + 按需 Quint/Lean 模型）、`@covers(...)` 反向认领与图谱反空壳校验；支持 Contract-First 独立契约 |
-| | `to-plan` | Delivery Plan DAG / 原子 Unit 拆分与可执行前沿计算 |
-| | `to-design` | 前端工程治理 `DESIGN.md` 7 键契约、CSS `:root` token 对齐、4px 网格/WCAG 对比度/增量样式红线与真实渲染几何验收 |
+| | `to-plan` | Delivery Plan DAG / 原子 Unit 拆分与基于原生 CLI + Git ancestry 的前沿核对 |
+| | `to-design` | 前端工程治理 `DESIGN.md` 7 键契约、前端原生 token 单测 / `stylelint` 校验与真实渲染几何验收 |
 | **实施、评审与收尾** | `implement` | 已接受 L4 Unit 实施、就绪度预检与三层 Proof（Static / Behavior / Live）验收 |
 | | `engineering-principles` | 31 条按需单跳读取的全生命周期工程判断原则库 |
 | | `engineering-playbooks` | 12 套按需单跳读取的专项工程执行剧本库（排障/性能、原型/视觉、MR/PR 看护/续接、Skill 编写与盲测，非 SSOT 仓库通用） |
@@ -151,7 +151,7 @@ truth-driven-lifecycle-engineering/
 
 普通仓库使用 TDLE **无需任何配置文件**。`ssotctl` 默认通过 `git rev-parse --show-toplevel` 定位目标业务仓库（非 Git 目录回退当前目录），也支持 `--repo <dir>`。
 
-仅当重度契约仓显式接入独立中立工具 `ssot-lint` 且存在非推导业务映射或存量债务白名单时，按需在仓库根目录放可选的 `.ssot-lint.json`（省略则全用约定默认值；历史项目既有 `docs/.ssot.json` 仍受 `ssot-lint` 只读兼容，详见 [`skills/truth-mode/references/project.md`](skills/truth-mode/references/project.md)）：
+仅当重度契约仓显式接入独立中立工具 `ssot-lint` 且存在非推导业务映射或存量债务白名单时，按需在仓库根目录放可选的 `.ssot-lint.json`（省略则全用约定默认值；历史项目既有 `docs/.ssot.json` 仍受 `ssot-lint` 只读兼容，忽略已退役键；详见 [`skills/truth-mode/references/project.md`](skills/truth-mode/references/project.md)）：
 
 ```json
 {
@@ -165,9 +165,7 @@ truth-driven-lifecycle-engineering/
   "shared_prefixes": ["pkg/**", "gen/**", "tools/**", "deploy/**", "tests/**", "e2e/**"],
   "e2e_proto_service_map": {},
   "e2e_runtime_peer_patterns": {},
-  "e2e_harness_runtimes": [],
-  "gitlab_issue_status_labels": {},
-  "design_surfaces": {}
+  "e2e_harness_runtimes": []
 }
 ```
 
