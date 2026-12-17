@@ -1,0 +1,4 @@
+interface:
+  display_name: "Unslop"
+  short_description: "Remove AI slop across writing, code diffs/debt, and architecture/UI design"
+  default_prompt: "Use $unslop to clean up slop in this writing, code, or design."

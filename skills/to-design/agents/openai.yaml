@@ -1,0 +1,4 @@
+interface:
+  display_name: "To Design"
+  short_description: "Evolve frontend DESIGN.md contracts and verify CSS token parity"
+  default_prompt: "Use $to-design to align CSS custom properties, update DESIGN.md, and run design-system static and geometry checks."

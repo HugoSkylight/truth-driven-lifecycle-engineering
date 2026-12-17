@@ -1,0 +1,22 @@
+{
+  "name": "tdle",
+  "description": "Truth-Driven Lifecycle Engineering (TDLE): AI-Native counterpart to SDLC with four-layer SSOT governance, graph-backed contract verification harness, delivery planning, three-layer implementation proof, and cross-platform lifecycle delivery",
+  "version": "1.0.0",
+  "author": {
+    "name": "Hugo Light",
+    "url": "https://github.com/HugoSkylight"
+  },
+  "homepage": "https://github.com/HugoSkylight/truth-driven-lifecycle-engineering",
+  "repository": "https://github.com/HugoSkylight/truth-driven-lifecycle-engineering.git",
+  "license": "UNLICENSED",
+  "keywords": [
+    "tdle",
+    "ssot",
+    "truth-driven",
+    "lifecycle-engineering",
+    "sdlc",
+    "contracts",
+    "governance",
+    "agent-skills"
+  ]
+}

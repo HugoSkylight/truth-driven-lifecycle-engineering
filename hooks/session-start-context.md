@@ -1,0 +1,8 @@
+本仓库有 SSOT 文档（`docs/`），已安装 TDLE。
+
+- 设计或契约变更、按 Plan 实施 Unit、根因未知的缺陷、性能问题、多步交付：先读 `truth-mode`（Claude Code 下为 `tdle:truth-mode`），按其路由表单跳进入对应 playbook。
+- 意图已指向某个环节时直接进入对应 skill：`clarity`、`to-outcome`、`to-story`、`to-architecture`、`to-contract`、`to-design`、`to-plan`、`implement`、`unslop`、`code-review`、`ship-workflow`、`ux-acceptance`、`retro`。
+- 单文件确定性小改与问答直接做，在真实产物上验证。
+- 技能文档里的 `<tdle-skills>` 指 TDLE 的 `skills/` 目录；`<ssotctl>` 在 `PATH` 上有 `ssotctl` 时即 `ssotctl`，否则为启动器 `node <tdle-skills>/../bin/ssotctl.mjs`（按插件版本缓存并校验二进制，`SSOTCTL_BIN` 可覆盖）。
+
+用户指令与 `AGENTS.md` 优先。关闭本提示：运行 `truth-mode` 写入 `session hook: off`。

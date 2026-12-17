@@ -1,0 +1,51 @@
+---
+name: implement
+description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 Red-first 落地 `E2E/FT/PBT`、收绿、简化、跑门禁与独立评审，推进到 MR merge-ready。不用于设计或拆计划。
+---
+
+# Implement
+
+参考 Matt Pocock `implement-spec`/`implement`（task-graph frontier + 隔离执行 + context pointers）。本仓库把模型落到 Unit、`<ssotctl> plan frontier` 与原生 Issue/PR/MR：授权、交付拓扑与状态语义归 [`ship-workflow`](../ship-workflow/SKILL.md)，harness 不自动 merge。宿主不支持隔离执行时顺序推进并保持同样写面边界。
+
+## Authority and entry
+
+必读 [`truth-mode`](../truth-mode/SKILL.md)；进入提交/PR/MR 写操作读 [`ship-workflow`](../ship-workflow/SKILL.md)；开工、诊断或 resume 前按 [工程原则](../engineering-principles/SKILL.md) 匹配触发原则（委派时传递适用原则指针）。
+
+- **定位输入**：必须定位到具体 Unit/Task 与有效 Contract 路径（无“省略即全仓审计”默认路径）。单 Unit 免 Plan 直认领（见 [`to-plan`](../to-plan/SKILL.md#establish-the-baseline)）跳过 Parent Plan 与 `plan frontier`；多 Unit Parent Plan、MR 树或 `plan=<iid>` guided 模式单跳读取 [plan-orchestration.md](references/plan-orchestration.md)。
+- **无契约旧仓 / 极简任务**：尚无 `docs/contracts/` 的存量小修或排障可先走 [`bug-fix`](../engineering-playbooks/playbooks/bug-fix.md)，或按 [全场景渐进接入指南](../truth-mode/references/adoption.md) 先立单份 Contract-First 契约再入本 Skill。
+- **开工与 resume 核对**：重读当前 target、Contract/FT、直接 L3（若有）、依赖 MR/CI 与阻塞关系；按 workflow 建分支并 read-back，记录已有 dirty paths 与本 Task 写面，不覆盖他人改动。
+
+## Preflight & delegation
+
+- 开工前读 Contract 的[接线声明](../truth-mode/references/seam-wiring.md)与三节契约，运行设计预检：`<ssotctl> readiness [--check <ID> ...] <contract paths...>`（仅查契约结构与所选 ID 存在性，不要求测试已落盘）。
+- 代码与测试落地后收口阶段必跑 `<ssotctl> readiness --verify-implementation [--check <ID> ...] <contract paths...>`，机械核验 `@covers(...)` 真实非空壳断言、`PBT-*` 原生反假绿锚点与 anti-shell。
+- 委派实现子代理前，读取 [`worker.md`](../truth-mode/worker.md) 与 [`contract-coder`](references/personas/contract-coder.md) 全文：把 `worker.md` 全文贴在 brief 开头，再原样传 `contract-coder` 全文、resolved scope 与 `Contract/E2E/FT/PBT/EX` 指针，并把“按复用、质量、效率交回应用数与跳过数”写成交付项。
+
+## Small implementation loop & 三层 Proof
+
+- **Red-first 反假绿**：写入前查既有实现与最近测试，优先增强断言或扩展用例；认领的 `E2E/FT/PBT` 先落地并附单行 `@covers(...)` 反向认领，确认因目标行为缺口变红后再写生产代码。拒绝空函数体、无断言/常量断言/无条件跳过或缺少四语言 `PBT` 原生锚点的假实现。不修改或弱化未认领冻结断言。
+- **三层实证（按[变更验证](references/validation.md)选层，风险触发器不得豁免）**：
+  1. **Static**：编译（含受影响平台交叉编译）、类型检查、lint、`<ssotctl> readiness --verify-implementation` 及适用门禁（未接入报 `NOT_RUN`）；
+  2. **Behavior**：原生 runner 实跑 `@covers` 认领测试（每条精确 `pass` 且 `skip == 0`）；
+  3. **Live / E2E**：触及 UI、进程生命周期或网络面时，在真实运行表面取得实测输出/截图证据（`Green mocked tests ≠ 真实可用`）。
+- 契约含 `.qnt` 或 `.lean` 时，其 `@replay`/`@traces` 或 `@conformance`/`@vectors`（现场生成禁止手改）与模型同变更入库并跑对应形式化门禁（细则见 [`to-contract` formal-methods](../to-contract/references/formal-methods.md)）。需本地自检或排查漂移时读 [harness-checkpoints.md](references/harness-checkpoints.md)。
+
+## Design defects and boundaries
+
+源码、proto/schema、测试与 CI 是实现事实，不是第五层 SSOT；与 Contract 冲突先判 implementation drift。发现 L4/L3 冻结设计缺陷时停止受影响 Unit 并单级向上移交（[`to-contract`](../to-contract/SKILL.md) / [`to-architecture`](../to-architecture/SKILL.md)）；唯一例外是满足[单 Unit 直通快车道](../ship-workflow/references/milestone-integration.md#autopilot-full-direct-to-default-branch)全部准入条件且获用户显式授权混合写面，方可在同 Direct MR 协同交付非弱化 Contract 与代码（收口跑 `readiness --verify-implementation` 并在 `code-review` 核查契约防弱化）。
+
+## Unit 生命周期与收口位置
+
+交付路径由 [milestone-integration.md](../ship-workflow/references/milestone-integration.md) 决定：Direct MR 在自身完成正式变异与单轮独立评审；声明 `Delivery carrier` 的 MR 树只在根 MR 执行这两项正式收口（见 [plan-orchestration.md](references/plan-orchestration.md#3-根-mr-收口声明-delivery-carrier-的-mr-树)）。含实质源码差异的 Unit 依序执行：
+
+1. **Red-first**：落地认领检查并观测因行为缺口变红。
+2. **行为层收绿**：写最小生产实现，跑绿认领的 `FT/PBT` 与可在当前 target 实跑的 `E2E`。
+3. **本地简化（`/deslop` / [`unslop (code)`](../unslop/references/code.md#档-1增量-diff-局部简化原地行为保持)）**：每轮实质代码变更收绿后由当前执行者本地直接清理死分支、复用 helper、删冗余注释与冗余测试，不另派子代理；返修轮只传本轮增量范围；主控亲自复核 diff 与三维度结论。
+4. **复跑受影响检查**：重跑认领测试与编译（含受影响平台交叉编译）。
+5. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）、`<ssotctl> readiness --verify-implementation` 及[变更验证](references/validation.md#gate-命令清单)命中的门禁（未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时跑正式变异。
+6. **单轮独立高阶评审（[`code-review`](../code-review/SKILL.md)）**：Direct MR 在门禁与变异全绿后派 **1 次**独立高阶评审（MR 树 Unit 跳过，留根 MR 整审）；只修确认属实的 `blocker`/`should`，`nit` 写理由 `dismissed`；修复后对增量走第 3 步 `unslop (code)` 并复验即收口，不循环多轮复审；仅 `blocker` 分歧未决或重写跨模块核心状态机时升级 [`council`](../truth-mode/workflows/council.md) / [`interrogate`](../truth-mode/workflows/interrogate.md)。
+7. **提交与看护**：按 [`ship-workflow`](../ship-workflow/SKILL.md) 同步 target、提交与开 MR（描述按 [submit.md](../ship-workflow/references/submit.md) 写清问题、边界、风险与三层 Proof），按 [babysit](../engineering-playbooks/playbooks/babysit.md) 看护至 merge-ready 停步；获合入授权后合入并回读祖先可达性；需体验验收交 [`ux-acceptance`](../ux-acceptance/SKILL.md)，收尾可调 [`retro`](../retro/SKILL.md)。
+
+### 正式变异测试
+
+风险触发器、生成、选测与判定规则归 [validation.md](references/validation.md#正式变异的生成选测与判定)（未接入报 `NOT_RUN`）。Direct 在自身 MR 取证，MR 树在根 MR 完整 diff 取证；`<base>` 固定本次交付起点，修复轮不改基线。存活变异按[判定](references/validation.md#判定)辨别并处置；实质改码回第 3 步 `unslop (code)` 与复验。带平台约束在当前 OS 不编译的受保护文件标 `NOT_RUN`，未显式放行时返回非零 `INCOMPLETE`，绝不汇总为 `PASS`；探索复跑不得替代正式默认全量参数证据，测试改写后不得复用旧 0 存活缓存。

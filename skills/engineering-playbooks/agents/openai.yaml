@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Playbooks"
+  short_description: "12 standalone specialist engineering playbooks for debugging, perf, prototypes, and evals"
+  default_prompt: "Use $engineering-playbooks to select the matching specialist playbook for this engineering task."

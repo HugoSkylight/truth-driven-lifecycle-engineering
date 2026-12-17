@@ -1,0 +1,4 @@
+interface:
+  display_name: "Engineering Principles"
+  short_description: "31 lifecycle engineering principles loaded on demand before key design or code tradeoffs"
+  default_prompt: "Use $engineering-principles to read only the matching principle leaves before making this design, safety, testing, or release tradeoff."

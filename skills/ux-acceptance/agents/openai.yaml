@@ -1,0 +1,4 @@
+interface:
+  display_name: "UX Acceptance"
+  short_description: "Persona walkthroughs with visual problem callouts and before/after UX reports"
+  default_prompt: "Use $ux-acceptance to run independent persona walkthroughs on the test environment, produce a self-contained visual HTML report with annotated evidence and before/after proposals plus a Markdown summary, and route fixes back to implement, to-design, or to-story."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Code Review"
+  short_description: "Single-pass independent high-reasoning diff review with blocker/should/nit grading"
+  default_prompt: "Use $code-review to review this fixed-base diff against contracts, stories, and high-risk safety confidence levels."

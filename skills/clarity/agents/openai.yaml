@@ -1,0 +1,4 @@
+interface:
+  display_name: "Clarity"
+  short_description: "Clarify vague ideas with domain terms, blind spots, and objective checks"
+  default_prompt: "Use $clarity to sharpen this vague idea with domain terms and objective acceptance checks."

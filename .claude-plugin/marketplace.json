@@ -1,0 +1,20 @@
+{
+  "name": "tdle-marketplace",
+  "description": "Truth-Driven Lifecycle Engineering (TDLE) — AI-Native lifecycle engineering plugin marketplace",
+  "owner": {
+    "name": "Hugo Light",
+    "url": "https://github.com/HugoSkylight"
+  },
+  "plugins": [
+    {
+      "name": "tdle",
+      "description": "Truth-Driven Lifecycle Engineering (TDLE): AI-Native counterpart to SDLC with four-layer SSOT governance, graph-backed contract verification harness, delivery planning, three-layer implementation proof, and cross-platform lifecycle delivery",
+      "version": "1.0.0",
+      "source": "./",
+      "author": {
+        "name": "Hugo Light",
+        "url": "https://github.com/HugoSkylight"
+      }
+    }
+  ]
+}

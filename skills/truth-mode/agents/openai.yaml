@@ -1,0 +1,4 @@
+interface:
+  display_name: "Truth Mode"
+  short_description: "Unified TDLE router for SSOT layers, playbooks, principles, and multi-harness dispatch"
+  default_prompt: "Use $truth-mode to identify the current SSOT stage, owner, or specialist playbook."

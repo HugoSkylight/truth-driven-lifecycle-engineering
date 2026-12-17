@@ -1,0 +1,322 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TDLE SSOT Explorer</title>
+<style>
+:root{--bg:#f7f8fa;--panel:#fff;--line:#e3e7ee;--fg:#1c2230;--dim:#5d6778;--acc:#2f6fed;--code:#f1f3f7;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--bad:#b3261e;--ok:#1d7a3d}
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:13.5px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;overflow:hidden}
+#app{display:grid;grid-template-columns:250px 1fr 380px;grid-template-rows:auto 1fr;height:100vh}
+#top{grid-column:1/4;display:flex;align-items:center;flex-wrap:wrap;gap:8px;padding:8px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+#top h1{font-size:15px;margin:0 10px 0 0;white-space:nowrap}
+#search{padding:5px 9px;border:1px solid var(--line);border-radius:6px;font:12px var(--mono);width:260px;background:var(--panel);color:var(--fg)}
+button{background:var(--panel);border:1px solid var(--line);color:var(--fg);padding:5px 11px;border-radius:6px;cursor:pointer;font:12px inherit;white-space:nowrap}button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.hint{color:var(--dim);font-size:11px;margin-left:auto}
+#side{border-right:1px solid var(--line);background:var(--panel);overflow:auto;padding:8px}
+#side details{margin:2px 0}#side summary{cursor:pointer;font-size:12px;font-weight:600;color:var(--dim);padding:4px}
+#side .it{display:block;padding:2px 6px 2px 10px;border-radius:4px;font:11.5px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#side .it:hover{background:#f0f3f8}#side .it.act{background:#e5edff}
+#canvas{position:relative;overflow:hidden;background:var(--bg);cursor:grab}#canvas.drag{cursor:grabbing}
+#stage{position:absolute;left:0;top:0;transform-origin:0 0}
+#stage svg{display:block;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px}
+#stage .node{cursor:pointer}
+#ctl{position:absolute;right:12px;top:12px;display:flex;gap:6px;z-index:2}
+#legend{position:absolute;left:12px;bottom:12px;display:flex;gap:10px;flex-wrap:wrap;font-size:11px;color:var(--dim);background:#ffffffe6;padding:6px 9px;border-radius:6px;border:1px solid var(--line)}
+#legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+#msg{position:absolute;left:12px;top:12px;font-size:12px;color:var(--dim);z-index:2}
+#info{border-left:1px solid var(--line);background:var(--panel);overflow:auto;padding:12px 16px}
+#info h2{font-size:13px;margin:16px 0 6px;padding-bottom:3px;border-bottom:1px solid var(--line);border-top:none}
+#info h4{font-size:13px;margin:14px 0 4px}
+#info table{border-collapse:collapse;width:100%;font-size:12px;margin:4px 0 8px;table-layout:fixed}
+#info th,#info td{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top;word-break:break-word}
+#info th{background:#f3f5f9;font-weight:600}
+#info pre{background:var(--code);padding:8px;border-radius:6px;font:11.5px/1.5 var(--mono);overflow:auto;white-space:pre-wrap}
+#info code{font:11.5px var(--mono);background:var(--code);padding:0 3px;border-radius:3px}
+#info ul,#info ol{margin:4px 0 4px 18px;padding:0}#info li{margin:2px 0}
+#info p{margin:5px 0}
+.k{font-family:var(--mono);font-size:11.5px}.dim{color:var(--dim)}.bad{color:var(--bad)}
+.pill{display:inline-block;padding:0 7px;border-radius:10px;font:11px var(--mono);border:1px solid var(--line);margin:1px 3px 1px 0;cursor:pointer;background:#fff}
+.stat{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:3px 9px;margin:2px 4px 2px 0;background:var(--bg);font-size:12px}.stat b{font:600 14px var(--mono);display:block}
+.note{border:1px solid var(--line);border-left:3px solid var(--warn,#8a5a00);border-radius:6px;background:#fffaf0;padding:7px 10px;margin:8px 0;font-size:12.5px}.note.tech{border-left-color:var(--acc);background:#f4f7ff}
+.mm{background:#fff;border:1px solid var(--line);border-radius:6px;padding:8px;margin:8px 0;overflow:auto;text-align:center}.mm svg{max-width:100%;height:auto}
+@media(max-width:1100px){#app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr auto}#side{max-height:24vh}#info{max-height:36vh}}
+</style></head><body><div id="app">
+<div id="top"><h1>TDLE SSOT Explorer</h1><input id="search" placeholder="筛选 ID / 文件：US-0101、order-runtime…">
+<button id="bFit">适配全图</button><button id="b1">100%</button><button id="bSeam" style="display:none">Seam 视图</button><button id="bComponents">组件视图</button>
+<span class="hint">选节点 → 上下游链路；滚轮缩放，拖拽平移，点图中节点继续下钻。</span></div>
+<nav id="side" aria-label="SSOT 节点"></nav>
+<div id="canvas"><div id="stage"></div><div id="msg"></div><div id="ctl"></div><div id="legend"></div></div>
+<aside id="info"></aside>
+</div>
+<script>__MERMAID_JS__</script>
+<script>
+const D=__SSOT_GRAPH_DATA__;
+const V=D.V,byKey={};for(const n of V.nodes)byKey[n.key]=n;
+const C=D.C,cByKey=Object.fromEntries(C.nodes.map(n=>[n.key,n]));
+const LAYERS=[['mission','L1 使命','#6b3fb3'],['oc','L2 Outcome','#9b4fa3'],['uj','L2 旅程','#2f6fed'],['step','L2 旅程步骤','#4b86e8'],['us','L2 用户故事','#2b7bbd'],['ctx','L3 领域','#1d7a3d'],['mod','L3 模块','#2e8b6e'],['con','L4 契约','#b8690e']];
+const LEVELS=[['L1','L1 使命',['mission'],'fill:#f5f0ff,stroke:#6b3fb3'],['L2','L2 结果与业务',['oc','uj','step','us'],'fill:#eef4ff,stroke:#2f6fed'],['L3','L3 领域与模块',['ctx','mod'],'fill:#f2fbf4,stroke:#1d7a3d'],['L4','L4 契约',['con'],'fill:#fff6e0,stroke:#8a5a00']];
+const ORDER=LAYERS.map(l=>l[0]),LN=Object.fromEntries(LAYERS.map(l=>[l[0],l[1]])),col=Object.fromEntries(LAYERS.map(l=>[l[0],l[2]]));
+const FOLD=12;
+const toUp={},toDown={};
+for(const e of V.edges){(toUp[e.down]=toUp[e.down]||[]).push(e);(toDown[e.up]=toDown[e.up]||[]).push(e);}
+const isLateral=e=>e.up.startsWith('mod:')&&e.down.startsWith('mod:');
+const esc=s=>String(s??'').replace(/["<>]/g,'').replace(/[\[\]{}|]/g,' ').replace(/#/g,'');
+const escHtml=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const short=k=>k.split(':').slice(1).join(':');
+const NOTE=D.NOTE||{};
+const zlab=n=>(NOTE[n.key]&&NOTE[n.key].zh)||n.id;
+const noteHtml=k=>{const t=NOTE[k];if(!t)return '';
+ return (t.eli5?'<div class="note"><b>白话</b><div>'+escHtml(t.eli5)+'</div></div>':'')+(t.tech?'<div class="note tech"><b>技术说明</b><div>'+escHtml(t.tech)+'</div></div>':'');};
+const clip=(s,n)=>{s=String(s??'');return s.length>n?s.slice(0,n-1)+'…':s;};
+const mdEsc=s=>String(s??'').replace(/[`"*_<>#|\[\]{}()]/g,' ');
+let cur=null,seamView=false,expanded=new Set();
+let componentView=false;
+
+/* ---------- sidebar ---------- */
+const side=document.getElementById('side');
+function sidebar(){
+ const q=document.getElementById('search').value.toLowerCase();
+ side.innerHTML=LAYERS.map(([k,name])=>{const ns=V.nodes.filter(n=>n.layer===k&&(
+   !q||[n.id,n.label,n.file,JSON.stringify(n.tables||[]),JSON.stringify(n.redis||[]),JSON.stringify(cByKey['module:'+n.id]||{})].join(' ').toLowerCase().includes(q))).sort((a,b)=>a.id<b.id?-1:1);
+  if(!ns.length)return '';
+  return '<details'+(['us','con'].includes(k)?' open':'')+'><summary>'+name+' · '+ns.length+'</summary>'+
+    ns.map(n=>'<span class="it'+(n.key===cur?' act':'')+'" data-k="'+escHtml(n.key)+'" title="'+escHtml(n.file||'')+'">'+escHtml(zlab(n))+'</span>').join('')+'</details>';}).join('');
+}
+side.addEventListener('click',e=>{const it=e.target.closest('.it');if(it)select(it.dataset.k);});
+document.getElementById('search').oninput=()=>{sidebar();if(componentView)drawComponents();};
+document.getElementById('legend').innerHTML=LAYERS.map(l=>'<span><i style="background:'+l[2]+'"></i>'+l[1]+'</span>').join('');
+
+/* ---------- pan / zoom ---------- */
+const canvas=document.getElementById('canvas'),stage=document.getElementById('stage'),msg=document.getElementById('msg');
+let tx=20,ty=20,sc=1,size={w:1000,h:600};
+const apply=()=>stage.style.transform='translate('+tx+'px,'+ty+'px) scale('+sc+')';
+canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();const mx=e.clientX-r.left,my=e.clientY-r.top;
+ const ns=Math.min(4,Math.max(.08,sc*Math.exp(-e.deltaY*.0015)));tx=mx-(mx-tx)*(ns/sc);ty=my-(my-ty)*(ns/sc);sc=ns;apply();},{passive:false});
+let drag=null;
+canvas.addEventListener('mousedown',e=>{if(e.target.closest('.node,#ctl,#legend'))return;drag={x:e.clientX-tx,y:e.clientY-ty};canvas.classList.add('drag');});
+window.addEventListener('mousemove',e=>{if(drag){tx=e.clientX-drag.x;ty=e.clientY-drag.y;apply();}});
+window.addEventListener('mouseup',()=>{drag=null;canvas.classList.remove('drag');});
+function fit(max){const r=canvas.getBoundingClientRect();sc=Math.min(max||1.5,(r.width-40)/size.w,(r.height-40)/size.h);tx=(r.width-size.w*sc)/2;ty=Math.max(20,(r.height-size.h*sc)/2);apply();}
+function focusSel(s){const g=stage.querySelector('.node.sel');if(!g){fit(1.5);return;}
+ const r=canvas.getBoundingClientRect(),b=g.getBoundingClientRect();sc=s;apply();tx+=r.left+r.width/2-(b.left+b.width/2);ty+=r.top+r.height/2-(b.top+b.height/2);apply();}
+document.getElementById('bFit').onclick=()=>fit(1.6);
+document.getElementById('b1').onclick=()=>focusSel(1);
+document.getElementById('bSeam').onclick=()=>{componentView=false;document.getElementById('bComponents').classList.remove('on');seamView=!seamView;document.getElementById('bSeam').classList.toggle('on',seamView);if(cur)drawCurrent();};
+document.getElementById('bComponents').onclick=()=>{componentView=!componentView;document.getElementById('bComponents').classList.toggle('on',componentView);if(componentView)drawComponents();else if(cur)drawCurrent();else{stage.innerHTML='';infoHome();}};
+
+/* ---------- mermaid ---------- */
+mermaid.initialize({startOnLoad:false,securityLevel:'strict',theme:'base',
+ flowchart:{htmlLabels:false,curve:'basis',nodeSpacing:20,rankSpacing:70,padding:8},
+ themeVariables:{fontSize:'13px',fontFamily:'-apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif',lineColor:'#8a93a3',primaryColor:'#ffffff',clusterBkg:'#fafbfc'}});
+let seq=0,renderSeq=0;
+async function draw(src,nodeKeys,center,keys){
+ const now=++renderSeq;msg.textContent='渲染中…';
+ let out;
+ try{out=await mermaid.render('g'+(++seq),src);}catch(e){msg.innerHTML='<span class="bad">mermaid 渲染失败：'+escHtml(e.message||e)+'</span>';console.error(e,src);return;}
+ if(now!==renderSeq)return;
+ msg.textContent='';stage.innerHTML=out.svg;
+ const el=stage.querySelector('svg'),vb=el.viewBox.baseVal;
+ size={w:(vb&&vb.width)||900,h:(vb&&vb.height)||600};
+ el.setAttribute('width',size.w);el.setAttribute('height',size.h);el.style.maxWidth='none';
+ for(const g of stage.querySelectorAll('g.node')){
+  const raw=g.getAttribute('data-id')||((g.id||'').match(/-(n\d+|f[a-z]{2,})-?\d*$/)||[])[1]||'';
+  const k=nodeKeys[raw];if(!k)continue;
+  g.dataset.k=k;if(k===center){g.classList.add('sel');g.style.strokeWidth='3px';}
+ }
+ if(keys.size>14)focusSel(.9);else fit(1.4);
+}
+stage.addEventListener('click',e=>{const g=e.target.closest('.node');if(!g||!g.dataset.k)return;
+ const k=g.dataset.k;
+ if(k.startsWith('fold:')){expanded.add(k.slice(5));drawCurrent();}else select(k);});
+
+/* ---------- chain / seam sources ---------- */
+function walk(k,links,field){const seen=new Set([k]),q=[k];
+ while(q.length){const c=q.shift();for(const e of links[c]||[]){if(isLateral(e))continue;const nb=e[field];if(!seen.has(nb)){seen.add(nb);q.push(nb);}}}
+ return seen;}
+function trace(k){const up=walk(k,toUp,'up'),dn=walk(k,toDown,'down');
+ const keys=new Set([...up,...dn]);
+ for(const e of V.edges)if(isLateral(e)&&(e.up===k||e.down===k)){keys.add(e.up);keys.add(e.down);}
+ return {keys,up,dn};}
+function chainSource(center,keys){
+ const groups={};for(const k of keys){(groups[byKey[k].layer]=groups[byKey[k].layer]||[]).push(k);}
+ const direct=new Set([center]);
+ for(const e of V.edges)if(keys.has(e.up)&&keys.has(e.down)&&(e.up===center||e.down===center)){direct.add(e.up);direct.add(e.down);}
+ const vis={},alias={},nodeKeys={},fold={};let i=0;
+ for(const layer of ORDER){const ks=(groups[layer]||[]).slice().sort();if(!ks.length)continue;
+  let keep=ks;
+  if(ks.length>FOLD&&!expanded.has(layer)){
+   keep=ks.filter(k=>direct.has(k)).slice(0,FOLD);
+   const rest=ks.filter(k=>!keep.includes(k));
+   if(rest.length){fold[layer]={count:rest.length};for(const k of rest)alias[k]='f'+layer;nodeKeys['f'+layer]='fold:'+layer;}
+  }
+  vis[layer]=keep.map(k=>{const id='n'+(i++);nodeKeys[id]=k;return id;});
+ }
+ let s='flowchart LR\n';
+ for(const [lv,title,layers,style] of LEVELS){
+  const present=layers.filter(l=>vis[l]);if(!present.length)continue;
+  s+='  subgraph '+lv+'["'+esc(title)+'"]\n';
+  for(const l of present){
+   for(const id of vis[l])s+='    '+id+'["'+esc(zlab(byKey[nodeKeys[id]]))+'"]:::'+l+'\n';
+   if(fold[l])s+='    f'+l+'["×'+fold[l].count+' 点击展开"]:::fold\n';
+  }
+  s+='  end\n  style '+lv+' '+style+'\n';
+ }
+ const agg=new Map();
+ for(const e of V.edges){
+  if(!keys.has(e.up)||!keys.has(e.down))continue;
+  const a=alias[e.up]||(vis[byKey[e.up].layer]||[]).find(id=>nodeKeys[id]===e.up);
+  const b=alias[e.down]||(vis[byKey[e.down].layer]||[]).find(id=>nodeKeys[id]===e.down);
+  if(!a||!b||a===b)continue;
+  const key=a+'>'+b;const g=agg.get(key)||{a,b,label:'',n:0};
+  g.n++;if((e.up===center||e.down===center)&&e.label)g.label=e.label;
+  agg.set(key,g);
+ }
+ for(const g of agg.values())s+='  '+g.a+' -->'+(g.label?'|"'+esc(g.label)+(g.n>1?' ×'+g.n:'')+'"|':'')+' '+g.b+'\n';
+ for(const [l,,c] of LAYERS)s+='  classDef '+l+' fill:#ffffff,stroke:'+c+',stroke-width:1.5px,color:#1c2230\n';
+ s+='  classDef fold fill:#f3f5f9,stroke:#8a93a3,stroke-dasharray:4 3,color:#5d6778\n';
+ const sel=Object.entries(nodeKeys).find(([,k])=>k===center);
+ if(sel)s+='  style '+sel[0]+' fill:#fff7d6,stroke-width:3px\n';
+ return {s,nodeKeys};
+}
+function seamSource(center){
+ const nodeKeys={},sides={up:new Map(),dn:new Map()};
+ for(const sm of byKey[center].seams||[]){
+  const side=sm.dir==='produces'?'dn':'up',peer=byKey['mod:'+sm.peer]?'mod:'+sm.peer:'ext:'+sm.peer;
+  const names=sides[side].get(peer)||new Set();names.add(sm.name);sides[side].set(peer,names);
+ }
+ let s='flowchart LR\n',i=0;
+ const node=(k,names)=>{const id='n'+(i++),ext=!byKey[k];if(!ext)nodeKeys[id]=k;
+  const lines=[...names].slice(0,6).map(n=>clip(n,40));if(names.size>6)lines.push('+'+(names.size-6));
+  s+='    '+id+'["`**'+mdEsc(ext?k.slice(4):zlab(byKey[k]))+'**'+lines.map(l=>'\n'+mdEsc(l)).join('')+'`"]:::'+(ext?'ext':'mod')+'\n';return id;};
+ const c='c0';nodeKeys[c]=center;
+ const ups=[],dns=[];
+ s+='  subgraph UP["提供给本模块"]\n    direction TB\n';for(const [k,n] of [...sides.up].sort())ups.push(node(k,n));s+='  end\n';
+ s+='  '+c+'["'+esc(zlab(byKey[center]))+'"]:::mod\n';
+ s+='  subgraph DN["消费本模块"]\n    direction TB\n';for(const [k,n] of [...sides.dn].sort())dns.push(node(k,n));s+='  end\n';
+ for(const id of ups)s+='  '+id+' --> '+c+'\n';
+ for(const id of dns)s+='  '+c+' --> '+id+'\n';
+ s+='  classDef mod fill:#ffffff,stroke:#2e8b6e,stroke-width:1.5px,color:#1c2230\n  classDef ext fill:#f6f7f9,stroke:#9aa3b2,stroke-dasharray:4 3,color:#4a5263\n';
+ s+='  style '+c+' fill:#fff7d6,stroke-width:3px\n';
+ return {s,nodeKeys};
+}
+function drawComponents(){
+ const nodeKeys={},ids={},q=document.getElementById('search').value.toLowerCase();
+ const selected=cur&&byKey[cur].layer==='mod'?'module:'+byKey[cur].id:null;
+ let edges=C.edges.filter(e=>!selected||e.up===selected);
+ if(q)edges=edges.filter(e=>[cByKey[e.up].id,cByKey[e.down].id].join(' ').toLowerCase().includes(q));
+ const keys=new Set(edges.flatMap(e=>[e.up,e.down]));
+ if(selected&&cByKey[selected])keys.add(selected);
+ let s='flowchart LR\n',i=0;
+ for(const k of keys){const n=cByKey[k],id='n'+i++;ids[k]=id;if(n.kind==='module')nodeKeys[id]='mod:'+n.id;
+  s+='  '+id+'["'+esc(n.id)+'"]:::'+n.kind+'\n';}
+ for(const e of edges)s+='  '+ids[e.up]+' --> '+ids[e.down]+'\n';
+ s+='  classDef module fill:#fff,stroke:#2e8b6e\n  classDef backing fill:#eef4ff,stroke:#2f6fed\n  classDef provider fill:#fff6e0,stroke:#b8690e,stroke-dasharray:4 3\n';
+ if(!keys.size){renderSeq++;stage.innerHTML='';msg.textContent='无匹配的组件登记';return;}
+ draw(s,nodeKeys,cur,keys);
+}
+
+/* ---------- markdown ---------- */
+function md(src){
+ const inline=s=>escHtml(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>').replace(/\[([^\]]+)\]\(([^)]+)\)/g,'$1');
+ const lines=String(src??'').split('\n'),out=[];let i=0;
+ const cells=r=>r.replace(/^\s*\|/,'').replace(/\|\s*$/,'').split(/(?<!\\)\|/).map(x=>x.trim().replace(/\\\|/g,'|'));
+ const sep=r=>/^\|[\s:|-]+\|?$/.test(r.trim());
+ while(i<lines.length){
+  const l=lines[i];
+  if(/^\s*```/.test(l)){const lang=l.replace(/^\s*```/,'').trim();const buf=[];i++;while(i<lines.length&&!/^\s*```/.test(lines[i]))buf.push(lines[i++]);i++;
+   out.push(lang==='mermaid'?'<div class="mm" data-src="'+escHtml(buf.join('\n'))+'"></div>':'<pre>'+escHtml(buf.join('\n'))+'</pre>');continue;}
+  if(/^\s*\|/.test(l)){const rows=[];while(i<lines.length&&/^\s*\|/.test(lines[i]))rows.push(lines[i++]);
+   const body=rows.filter(r=>!sep(r)).map(cells),head=body.shift()||[];
+   out.push('<table><thead><tr>'+head.map(h=>'<th>'+inline(h)+'</th>').join('')+'</tr></thead><tbody>'+body.map(r=>'<tr>'+r.map(c=>'<td>'+inline(c)+'</td>').join('')+'</tr>').join('')+'</tbody></table>');continue;}
+  if(/^#{3,6} /.test(l)){out.push('<h4>'+inline(l.replace(/^#+ /,''))+'</h4>');i++;continue;}
+  if(/^\s*[-*] /.test(l)){const buf=[];while(i<lines.length&&/^\s*[-*] /.test(lines[i]))buf.push(lines[i++].replace(/^\s*[-*] /,''));out.push('<ul>'+buf.map(x=>'<li>'+inline(x)+'</li>').join('')+'</ul>');continue;}
+  if(/^\s*\d+\. /.test(l)){const buf=[];while(i<lines.length&&/^\s*\d+\. /.test(lines[i]))buf.push(lines[i++].replace(/^\s*\d+\. /,''));out.push('<ol>'+buf.map(x=>'<li>'+inline(x)+'</li>').join('')+'</ol>');continue;}
+  if(!l.trim()){i++;continue;}
+  const buf=[l];i++;while(i<lines.length&&lines[i].trim()&&!/^\s*(\||```|#{3,6} |[-*] |\d+\. )/.test(lines[i]))buf.push(lines[i++]);
+  out.push('<p>'+inline(buf.join(' '))+'</p>');
+ }
+ return out.join('');
+}
+async function renderDiagrams(root){for(const el of root.querySelectorAll('.mm[data-src]')){
+ try{const {svg}=await mermaid.render('d'+(++seq),el.dataset.src);el.innerHTML=svg;}
+ catch(e){el.innerHTML='<span class="bad">设计图无法渲染：'+escHtml(e.message||e)+'</span>';console.error(e,el.dataset.src);}}}
+
+/* ---------- detail ---------- */
+const infoEl=document.getElementById('info');
+const pill=k=>{const n=byKey[k];if(!n)return '<span class="pill k">'+escHtml(short(k))+'</span>';
+ return '<span class="pill" data-k="'+escHtml(k)+'" style="border-color:'+col[n.layer]+';color:'+col[n.layer]+'">'+escHtml(n.id)+'</span>';};
+infoEl.addEventListener('click',e=>{const p=e.target.closest('.pill');if(p&&p.dataset.k)select(p.dataset.k);});
+function group(keys){
+ const buckets={};for(const k of keys){if(k===cur)continue;(buckets[byKey[k].layer]=buckets[byKey[k].layer]||[]).push(k);}
+ return ORDER.filter(l=>buckets[l]).map(l=>'<div><span class="dim">'+LN[l]+' ×'+buckets[l].length+'</span><br>'+buckets[l].sort().map(pill).join('')+'</div>').join('');
+}
+function infoHome(){
+ const c={};for(const n of V.nodes)c[n.layer]=(c[n.layer]||0)+1;
+ const g=D.gaps||{};
+ infoEl.innerHTML='<h2 style="margin-top:0">规模</h2>'+LAYERS.map(([k,name])=>'<span class="stat"><b>'+(c[k]||0)+'</b>'+name+'</span>').join('')
+ +'<div class="dim" style="margin-top:6px">共 '+V.nodes.length+' 个追溯节点 / '+V.edges.length+' 条链路</div>'
+ +'<h2>覆盖缺口</h2><table><tr><th>项</th><th>数</th></tr>'
+ +'<tr><td>AC 无任何 Contract 账本锚点</td><td class="k">'+(g.orphanAC||[]).length+' / '+(g.ac||0)+'</td></tr>'
+ +'<tr><td>AC 仅被 design_blocked 引用而无有效 FT/PBT 证据</td><td class="k">'+(g.acDeclNoCheck||[]).length+'</td></tr>'
+ +'<tr><td>US 无任何 Contract</td><td class="k">'+(g.usNoCon||[]).length+'</td></tr>'
+ +'<tr><td>未解析引用</td><td class="k">'+(g.unresolved||[]).length+'</td></tr></table>'
+ +((g.usNoCon||[]).length?'<div class="k dim">'+(g.usNoCon||[]).join(' ')+'</div>':'')
+ +'<h2>链路</h2><div class="dim k">MIS ← OC ← UJ.S/D ← US(AC/EX) ← L3 领域/数据流 ← 模块(#seam) ← 契约(E2E/FT/PBT)</div>';
+}
+function showInfo(k,up,dn){
+ const n=byKey[k];let m='';
+ if(n.layer==='us'){
+  m+='<h2>AC / EX</h2>';
+  if((n.ac||[]).length)m+='<table><tr><th style="width:52px">AC</th><th>验收条件</th></tr>'+n.ac.map(a=>'<tr><td class="k">'+escHtml(a.id)+'</td><td>'+escHtml(clip(a.text,400))+(a.type?'<div class="dim k">'+escHtml(a.type)+'</div>':'')+'</td></tr>').join('')+'</table>';
+  if((n.ex||[]).length)m+='<table><tr><th style="width:52px">EX</th><th>锚点与场景</th></tr>'+n.ex.map(x=>'<tr><td class="k">'+escHtml(x.id)+'</td><td><span class="k dim">'+escHtml(x.ac)+'</span> '+escHtml(clip(x.text,300))+'</td></tr>').join('')+'</table>';
+  if((n.cons||[]).length)m+='<h2>下游契约 × '+n.cons.length+'</h2><table><tr><th>Contract</th><th>FT</th><th>E2E</th><th>PBT</th></tr>'+n.cons.sort().map(s=>{const c=byKey['con:'+s]||{};const t=c.tests||{};
+   return '<tr><td class="k">'+escHtml(s)+'</td><td class="k">'+(t.ft||0)+'</td><td class="k">'+(t.e2e||0)+'</td><td class="k">'+(t.pbt||0)+'</td></tr>';}).join('')+'</table>';
+ }
+ if(n.layer==='con'){
+  const t=n.tests||{};
+  m+='<h2>验证账本</h2>'+[['E2E',t.e2e],['FT',t.ft],['PBT',t.pbt]].map(([a,b])=>'<span class="stat"><b>'+(b||0)+'</b>'+a+'</span>').join('')
+   +'<div style="margin-top:6px"><span class="dim">L3 modules</span> '+((n.modules||[]).map(x=>pill('mod:'+x)).join('')||'<span class="bad">缺 L3 module</span>')+'</div>';
+  m+='<h2>存储表 / Redis 键族</h2>'+storageInfo(n);
+ }
+ if(n.layer==='mod'){
+  const sm=n.seams||[];
+  const storage=cByKey['module:'+n.id];
+  if(storage)m+='<h2>Backing Components</h2><div class="k">'+(storage.backing.map(escHtml).join('<br>')||'none')+'</div><h2>External Providers</h2><div class="k">'+(storage.providers.map(escHtml).join('<br>')||'none')+'</div>';
+  m+='<h2>Seams × '+sm.length+'</h2><table><tr><th style="width:66px">方向</th><th>Seam</th><th>对端</th></tr>'+sm.map(s=>'<tr><td class="k">'+(s.dir==='produces'?'提供 →':'← 消费')+'</td><td class="k">'+escHtml(s.name)+'</td><td>'+(byKey['mod:'+s.peer]?pill('mod:'+s.peer):'<span class="dim k">'+escHtml(s.peer)+'</span>')+'</td></tr>').join('')+'</table>';
+ }
+ const docKey=D.DOC[k],sections=docKey?D.FILE[docKey]:null;
+ const body=sections?sections.map(s=>(s.h?'<h4>'+escHtml(s.h)+'</h4>':'')+md(s.t)).join(''):'<div class="dim k">该节点无独立载体文件</div>';
+ infoEl.innerHTML='<div style="border-left:3px solid '+col[n.layer]+';padding-left:8px"><div class="dim">'+LN[n.layer]+'</div><b class="k" style="font-size:14px">'+escHtml(n.id)+'</b><div>'+escHtml(zlab(n))+'</div><div class="k dim" style="font-size:11px">'+escHtml(n.file||'')+'</div></div>'
+  +noteHtml(k)+m+'<h2>上游 ×'+(up.size-1)+'</h2>'+(up.size>1?group(up):'<span class="dim">无</span>')
+  +'<h2>下游 ×'+(dn.size-1)+'</h2>'+(dn.size>1?group(dn):'<span class="dim">无 —— 未被任何下游载体认领</span>')
+  +'<h2>载体原文</h2><div id="carrier">'+body+'</div>';
+ renderDiagrams(infoEl);
+ const filter=infoEl.querySelector('#storageFilter');if(filter)filter.oninput=()=>{const q=filter.value.toLowerCase();for(const row of infoEl.querySelectorAll('[data-storage]'))row.hidden=!row.textContent.toLowerCase().includes(q);};
+}
+/* ---------- select ---------- */
+function storageInfo(n){
+ const tables=n.tables||[],redis=n.redis||[];
+ if(!tables.length&&!redis.length)return '<div class="dim">未声明存储模型</div>';
+ return '<input id="storageFilter" aria-label="筛选存储表与 Redis 键族" placeholder="筛选表名 / 字段 / Redis 键…">'
+ +tables.map(t=>'<details data-storage><summary class="k">'+escHtml(t.name)+' · '+escHtml(t.role)+'</summary><pre>'+escHtml(JSON.stringify({...t,relations:(n.relations||[]).filter(r=>r.source_table===t.name||r.target_table===t.name)},null,2))+'</pre></details>').join('')
+ +redis.map(r=>'<details data-storage><summary class="k">'+escHtml(r.key_template)+'</summary><pre>'+escHtml(JSON.stringify(r,null,2))+'</pre></details>').join('');
+}
+function drawCurrent(){
+ if(!cur)return;
+ const n=byKey[cur];
+ if(!n){infoHome();return;}
+ document.getElementById('bSeam').style.display=n.layer==='mod'?'':'none';
+ document.getElementById('bSeam').classList.toggle('on',seamView);
+ const {keys,up,dn}=trace(cur);
+ if(componentView)drawComponents();
+ else if(n.layer==='mod'&&seamView){const src=seamSource(cur);draw(src.s,src.nodeKeys,cur,keys);}
+ else{const src=chainSource(cur,keys);draw(src.s,src.nodeKeys,cur,keys);}
+ showInfo(cur,up,dn);
+}
+function select(k){
+ if(!byKey[k])return;
+ if(k!==cur){expanded=new Set();seamView=false;}
+ cur=k;
+ for(const el of side.querySelectorAll('.it'))el.classList.toggle('act',el.dataset.k===k);
+ drawCurrent();
+}
+sidebar();infoHome();fit(1.5);
+</script>
+</body></html>

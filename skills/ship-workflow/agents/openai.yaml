@@ -1,0 +1,4 @@
+interface:
+  display_name: "Ship Workflow"
+  short_description: "Cross-platform delivery workflow for GitLab, GitHub, and external trackers"
+  default_prompt: "Use $ship-workflow to handle commits, PRs/MRs, issue updates, and authorization gates."

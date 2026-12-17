@@ -1,0 +1,4 @@
+interface:
+  display_name: "To Architecture"
+  short_description: "Route stories into deep module architecture and optional domain models"
+  default_prompt: "Use $to-architecture to design deep module boundaries, seams, and optional domain models, then run ssotctl verify architecture."

@@ -1,0 +1,22 @@
+{
+  "name": "tdle-marketplace",
+  "interface": {
+    "displayName": "Truth-Driven Lifecycle Engineering (TDLE)",
+    "shortDescription": "AI-Native counterpart to SDLC — 16 lifecycle engineering skills and pure-Go ssotctl"
+  },
+  "plugins": [
+    {
+      "name": "tdle",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/HugoSkylight/truth-driven-lifecycle-engineering.git",
+        "ref": "main"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Implement"
+  short_description: "Implement accepted tasks with scoped verification"
+  default_prompt: "Use $implement; when delegating a unit coder, load references/personas/contract-coder.md in full and pass it verbatim with the resolved scope."

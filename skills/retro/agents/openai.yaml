@@ -1,0 +1,4 @@
+interface:
+  display_name: "Retro"
+  short_description: "Session/Unit retrospective, cross-harness session indexing, and Dreaming rule pruning"
+  default_prompt: "Use $retro to analyze session friction, cross-harness telemetry, and Dreaming pruning candidates with Holdout verification."
