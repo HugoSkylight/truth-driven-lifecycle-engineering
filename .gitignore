@@ -4,7 +4,8 @@ node_modules/
 # Build artifacts
 cli/dist/
 *.exe
-ssotctl
+/ssotctl
+/cli/ssotctl
 
 # Python caches
 __pycache__/
