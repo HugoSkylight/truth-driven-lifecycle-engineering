@@ -4,37 +4,36 @@
 
 ## Gate 命令清单
 
-TDLE 将门禁拆成两类：**插件内置的 SSOT 结构门禁**（由单个 `ssotctl` 二进制原生承接，零外部工具依赖），与**消费仓按需固化的工程门禁**（TDLE 只定义验证目标、风险触发器与判定标准，**不绑定具体外部工具**；消费仓按语言栈与成熟度自选工具并固化进自身 `Makefile` / CI，未接入时一律如实报 `NOT_RUN: 未接入 <用途>`）。
+TDLE 对消费仓坚持**零强依赖**：插件本体不再内置或强制绑定消费仓 CI 校验器（完整分层选型见 [分层 CI 护栏配方](ci-guardrails.md)）。全部门禁统一按**仓库自有标准工具 / 原生测试**优先，未接入时一律如实报 `NOT_RUN: 未接入 <用途>`：
 
-### 插件内置结构门禁（`ssotctl` 原生自带）
+### 可选独立中立契约 Linter（Tier 3：`ssot-lint`，与 TDLE 插件彻底解耦）
 
-| 用途 | 约定目标 | 内置命令 | 何时启用 | 未接入 `Makefile` 时 |
+仅在重度契约仓需要机械守卫 L3/L4 契约闭合时按需选用（或使用项目自有等价脚本）；不依赖 TDLE 插件安装，也不强制 `docs/.ssot.json`：
+
+| 用途 | 约定目标（如仓内封装） | 独立中立命令（`ssot-lint`） | 何时启用 | 未接入时 |
 |---|---|---|---|---|
-| L1/L2 Mission、Outcome、User Journey 机械结构检查 | `outcome-check` | `<ssotctl> verify outcome` | 维护 `docs/MISSION.md`、`docs/outcome/` 或 `docs/user-journey/` 时 | 直接运行 `<ssotctl> verify outcome` |
-| L2 User Story（SPIDR 与平级防环）机械结构检查 | `story-check` | `<ssotctl> verify story` | 维护 `docs/user-story/` 时 | 直接运行 `<ssotctl> verify story` |
-| L3 Architecture / Module Seams / 按需 Domain 与生产归属检查 | `domain-check` | `<ssotctl> verify architecture`（兼容别名 `verify domain`；仅生产归属加 `--production-ownership`） | 启用独立 L3 `docs/architecture/`（及按需 `docs/domain/`）时；轻量合层档跳过 | 直接运行 `<ssotctl> verify architecture` |
-| L4 Contract 语法、设计图、账本闭合与 `@covers` 认领检查 | `contract-check` | `<ssotctl> verify contract --against <base>`（显式 paths 全检传 `<contract paths>`；无 `ownership.md` 自动适配轻量合层档） | 维护 `docs/contracts/`、源码或 `@covers` 测试时 | 直接运行 `<ssotctl> verify contract` |
-| 跨文件 `US-NNNN/AC-XX` / `US-NNNN/EX-XX` 派生规则名标题校验 | `ac-title-check` | `<ssotctl> verify ac-titles --against <base>`（`--fix` 原地回写） | 维护 `docs/`（不含 `docs/user-story/`）跨文件 AC/EX 引用或改写 Story 规则名时 | 直接运行 `<ssotctl> verify ac-titles --against <base>` |
-| 前端 `DESIGN.md` 与 CSS `:root` token / 增量样式检查 | `design-check` | `<ssotctl> verify design --against <base>` | 消费仓在 `docs/.ssot.json` 登记 `design_surfaces` 且改动前端设计表面时 | 直接运行 `<ssotctl> verify design --against <base>` |
+| L4 Contract、接缝、`FT/PBT` 账本闭合与 `@covers` 认领检查 | `contract-check` | `ssot-lint contract --against <base>`（显式 paths 全检传 `<paths>`；就绪度核验用 `ssot-lint readiness --verify-implementation <paths>`） | 维护 `docs/contracts/`、源码或 `@covers` 测试时 | 跑仓内目标或报 `NOT_RUN: 未接入 契约闭合检查` |
+| L3 `ownership.md` 生产归属与深模块接缝闭合检查 | `domain-check` / `production-ownership-check` | `ssot-lint ownership`（仅生产归属加 `--production-ownership`） | 启用独立 L3 `docs/architecture/` 时；轻量合层档跳过 | 跑仓内目标或报 `NOT_RUN: 未接入 生产归属检查` |
+| 跨文件 `US-NNNN/AC-XX` / `US-NNNN/EX-XX` 派生规则名标题校验 | `ac-title-check` | `ssot-lint ac-titles --against <base>`（`--fix` 原地回写） | 仓库约定跨文件 AC/EX 标题可直信不回查 Story 时 | 跑仓内目标或报 `NOT_RUN: 未接入 AC 标题检查` |
+| 静态空壳/无断言假绿测试扫描（与变异测试互补） | `weak-tests-check` | `ssot-lint scan weak-tests`（或项目 `ast-grep` / 原生 lint 规则） | 需全仓廉价拦空测试体/无断言/无条件跳过时 | 报 `NOT_RUN: 未接入 静态假绿扫描` |
 
-### 消费仓按需固化门禁（不绑定特定工具，由项目自选并固化到 CI）
+### 消费仓按需固化工程门禁（Tier 0–2 标准工具与项目原生测试）
 
 | 用途 | 约定目标 | 验证能力与可选工具示例（消费仓自选） | 何时值得启用 | 未接入时 |
 |---|---|---|---|---|
+| 前端 `DESIGN.md` 与 CSS `:root` token / 增量样式检查 | `design-check` | `stylelint` + 前端包内同目录 token 契约单测（随 `pnpm test` / `vitest` 运行） | 仓库维护前端 `DESIGN.md` 时 | `NOT_RUN: 未接入 前端设计门禁` |
 | 文档、指令与 skills 治理红线检查（零源码路径/`Test*`/`erDiagram`、索引与引用目标） | `docs-governance-check` | 消费仓自有文档治理脚本或 CI 检查 | 仓库同步维护 `docs/`、`AGENTS.md`、skills 与 `Makefile` 时 | `NOT_RUN: 未接入 文档治理检查` |
-| 第一方源码零散文注释检查 | `lint-comment-labels` | 语言原生 AST lint 或仓库自定义规则 | 仓库约定第一方源码禁止解释性散文注释时 | `NOT_RUN: 未接入 零散文注释检查` |
-| 多模块共进程载体的目录层序与共享底层零反向依赖检查 | `module-layers-check` | 依赖方向守卫或架构测试（如 `depguard`、`arch-unit`、自定义依赖单测） | 同一构建模块内承载多个 L3 模块且需防反向依赖时 | `NOT_RUN: 未接入 模块层序检查` |
+| 第一方源码零散文注释检查 | `lint-comment-labels` | 语言原生 AST lint 或 `ast-grep` 规则 | 仓库约定第一方源码禁止解释性散文注释时 | `NOT_RUN: 未接入 零散文注释检查` |
+| 多模块共进程载体的目录层序与共享底层零反向依赖检查 | `module-layers-check` | 依赖方向守卫或架构测试（如 `depguard`、`dependency-cruiser`、自定义依赖单测） | 同一构建模块内承载多个 L3 模块且需防反向依赖时 | `NOT_RUN: 未接入 模块层序检查` |
 | 变更函数圈复杂度、重复率与增量覆盖率检查 | `quality-changed-check` | 按语言选配复杂度、重复率与覆盖率工具（例如 `lizard` / `jscpd` / 语言原生 linter 与 coverage） | 中大型仓库需要控制增量代码复杂度、重复率与覆盖率时 | `NOT_RUN: 未接入 变更质量门禁` |
 | 变更行非等价变异杀死率检查（支持探索复跑） | `mutation-changed-check` | 按语言选配增量变异工具（例如 Go `mutator`、Rust `cargo-mutants`、TS `Stryker`、Python `mutmut`） | 触及安全、并发、恢复、迟到结果、currentness、ordering 或复杂状态机时 | `NOT_RUN: 未接入 变更变异检查` |
 | 逐测试杀伤矩阵：识别零杀伤与冗余测试（供 [`retro`](../../retro/SKILL.md) 复盘） | `test-kill-matrix` | 消费仓已选变异工具 + 逐测试失败归因包装 | 需要清理无用或冗余测试、评估测试套件有效性时 | `NOT_RUN: 未接入 测试杀伤矩阵` |
 | 形式化状态机与并发协议检查（模型、穷举/模拟、`@traces` 对账与精化） | `quint-check` | 按项目选配模型检验工具（如 `quint`、TLA+、Alloy 等；存量 `.qnt` 模型按既有绑定持续保护） | 维护并发协议/状态机形式化模型或其 `@sources`/`@replay`/`@traces` 变更时 | `NOT_RUN: 未接入 Quint 形式化检查` |
 | 无界定理证明与生产向量对账（内核验算、不变量闭合与 `@conformance`） | `lean-check` | 按项目选配证明助理/验证器（如 Lean 4、Kani、Dafny 等；存量 `.lean` 模型按既有绑定持续保护） | 维护无界不变量形式化证明或其 `@sources`/`@vectors`/`@conformance` 变更时 | `NOT_RUN: 未接入 Lean 4 形式化检查` |
 | 单条冻结契约测试定向运行入口 | `frozen-test` | 语言原生测试运行器或薄包装入口 | 需按契约测试符号快速复现或定位单条 `FT/PBT` 时 | `NOT_RUN: 未接入 冻结测试快捷入口`（改用语言原生 runner 直跑） |
-| 本地工作树 SSOT 机械检查聚合入口 | `ssot-harness-check` | 消费仓聚合脚本或 `Makefile` 目标 | 推进多阶段交付且需按改动路径一键复查各层机械状态时 | `NOT_RUN: 未接入 本地 Harness 检查` |
-| 本地工作树变更范围提取与现场语义评估准备 | `ssot-harness-eval` | 消费仓范围与评估脚本 | 排查 workflow 漂移或阶段收口需要生成现场复核上下文时 | `NOT_RUN: 未接入 本地 Harness 评估` |
 | 接口契约 lint 与破坏性变更（breaking）检查 | `proto-lint` | 按协议格式选配工具（如 Protobuf `buf`、OpenAPI `oasdiff`/`spectral` 等） | 仓库维护跨进程 `.proto` / OpenAPI 等强类型接口定义时 | `NOT_RUN: 未接入 Proto 检查` |
 
-上表第二部分均为消费仓库按需接入的约定目标名，TDLE 插件不自带也不强绑任何外部工具（由消费仓自行选型并固化进 `Makefile` / CI，防止业务检查漂移）；`<ssotctl> setup check` 的 `gates` 字段会报告当前仓库 `Makefile` 已接入哪些目标。未接入的门禁在交付中统一报告 `NOT_RUN: 未接入 <用途>`，绝不自造命令，也不算通过。
+上表门禁均由消费仓库按需选型并固化进自身 `Makefile` / CI，TDLE 插件本身不强绑任何外部工具或强制消费仓接入固定目标列表。未接入的门禁在交付中统一报告 `NOT_RUN: 未接入 <用途>`，绝不自造命令，也不算通过。
 
 - **语言与模块原生门禁**：按目标仓库 `AGENTS.md` / `Makefile` / CI 为实际改动面声明的原生构建、lint 与聚焦测试执行；仓库未声明时如实报告缺失，不自造命令，不用聚合全量目标代替。
 - **多平台条件编译**：改动触及平台条件编译、构建标签或条件配置组合面时，按实际受影响的目标平台与 profile 验证（交叉编译及反向平台/配置检查）：（a）触及某目标平台专属生产路径时，须有该真实目标环境的证据，不能仅凭其它平台 CI 通过结案；（b）触及非该平台分支时，须在对应受影响的其它目标环境验证；（c）触及 dev/release 可达性边界时，在实际受影响的目标上覆盖对应配置。仅在触及对应条件编译面时执行，不对无关路径或文档改动无条件要求跨平台检查。
@@ -62,7 +61,7 @@ TDLE 将门禁拆成两类：**插件内置的 SSOT 结构门禁**（由单个 `
 - 形式化验证（无论消费仓选用 Quint、Lean 4 或其它模型检验/证明工具）不仅由模型文件本身（如 `.qnt` / `.lean`）触发，还由其绑定的 `@sources`、`@replay`、`@traces`、`@reverse`、`@vectors`、`@conformance` 及检查器变更触发。任务类型不能覆盖这些绑定。
 - 触及跨组件契约、UI、进程生命周期或真实网络配置时，Live/E2E 证据仍是完成条件；单元测试或 mock 不替代。
 
-CI 不从分支名或 MR 标签猜测任务类型。MR 中由路径规则选择检查器，由上述账本与绑定门禁自行计算增量范围；无法取得 diff 或显式 full pipeline 时保持全量检查。夜间全量审计（如消费仓库的 `contract-check` 全量作业）仍只执行 `<ssotctl> verify contract --all`，不被解释为全量行为或现场验收。
+CI 不从分支名或 MR 标签猜测任务类型。MR 中由路径规则选择检查器，由上述账本与绑定门禁自行计算增量范围；无法取得 diff 或显式 full pipeline 时保持全量检查。夜间全量审计（如消费仓库的 `contract-check` 全量作业）仍只执行仓库自有 `make contract-check ALL=1` 或独立 `ssot-lint contract --all`，不被解释为全量行为或现场验收。
 
 ## 完成判定
 

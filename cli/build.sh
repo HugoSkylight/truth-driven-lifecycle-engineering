@@ -56,11 +56,13 @@ done
 
 (
   cd "$OUT_DIR"
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "${ARTIFACTS[@]}" > SHA256SUMS
-  else
-    shasum -a 256 "${ARTIFACTS[@]}" > SHA256SUMS
-  fi
+  {
+    if command -v sha256sum >/dev/null 2>&1; then
+      sha256sum "${ARTIFACTS[@]}"
+    else
+      shasum -a 256 "${ARTIFACTS[@]}"
+    fi
+  } | sed 's/^\([0-9a-fA-F]\{64\}\) \*/\1  /' > SHA256SUMS
 )
 
 echo "Built ssotctl ${VERSION} (${#ARTIFACTS[@]} binaries + SHA256SUMS) in ${OUT_DIR}"

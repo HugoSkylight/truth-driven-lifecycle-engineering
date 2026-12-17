@@ -21,13 +21,9 @@ Label 名称是 GitLab 侧的运行时事实，不写进仓库指令。写入前
 同一轴内存在同义重名。写入前查重并复用已有名称，不新造第三个名称；收敛（alias 或删除）归
 label owner，不在交付 MR 里顺手做。
 
-## 机器契约
+## 状态判据边界
 
-TDLE 插件的 `<ssotctl> plan frontier` 不内置项目 label 名称，只按消费仓 `docs/.ssot.json` 的
-`gitlab_issue_status_labels` 配置精确匹配 `blocked` 与 `running` 数组中的名称；未配置时不从
-label 推导这两种状态。`done` 只由对应 MR merged 且满足 target/ancestry 检查产生，任何
-done/integrated 语义 label 都不能制造 done；没有 open/merged MR 的已 closed Child Issue
-仍判 `blocked`。其余状态由 GitLab 原生 Issue/MR 状态和 DAG 依赖推导。
+TDLE 不内置项目 label 名称，也不要求仓库为 label 维护专用配置文件；前沿推进直接读取实时 GitLab Issue/MR 状态与 Git ancestry。`done` 只由对应 MR merged 且满足 target/ancestry 检查产生，任何 done/integrated 语义 label 都不能制造 done；没有 open/merged MR 的已 closed Child Issue 仍判 `blocked`。其余状态由 GitLab 原生 Issue/MR 状态和 DAG 依赖推导。
 
 ## 命令形状
 

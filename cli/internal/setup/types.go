@@ -28,23 +28,18 @@ var (
 	Settings      = []string{"default effort", "session hook", "review excludes"}
 	MakefileNames = []string{"GNUmakefile", "makefile", "Makefile"}
 	GateTargets   = []string{
+		"test",
+		"lint",
+		"check",
+		"build",
 		"docs-governance-check",
-		"outcome-check",
-		"story-check",
 		"domain-check",
 		"contract-check",
 		"ac-title-check",
 		"design-check",
-		"lint-comment-labels",
 		"module-layers-check",
 		"quality-changed-check",
 		"mutation-changed-check",
-		"test-kill-matrix",
-		"quint-check",
-		"lean-check",
-		"frozen-test",
-		"ssot-harness-check",
-		"ssot-harness-eval",
 		"proto-lint",
 	}
 	Executables = []string{"python3", "glab", "gh", "ssh"}

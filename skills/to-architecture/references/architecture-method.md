@@ -99,11 +99,11 @@ seam 只以相同形状转发参数，且不增加 policy、translation、owners
 
 模块页固定包含 `Carrier/Context/Capability/Runtime` metadata 及三节（`Ownership`、`Module architecture`、`Seams`，不写尾部 `## E2E topology` 散文）：
 
-- **`Module architecture` 代码归属**：单模块载体默认整棵 `<Root>/**` 归属该模块，无需声明；多个 carrier 共用运行载体时，每页写 ``| owned | `<Root>/<目录>/**` |`` 声明目录根（不写子包前缀表，入口/共享底层包/组合根不归属任一模块）。缺 `owned` 行由 `<ssotctl> verify architecture` 报 `module.owned-missing`。
+- **`Module architecture` 代码归属**：单模块载体默认整棵 `<Root>/**` 归属该模块，无需声明；多个 carrier 共用运行载体时，每页写 ``| owned | `<Root>/<目录>/**` |`` 声明目录根（不写子包前缀表，入口/共享底层包/组合根不归属任一模块）。若项目接入 Tier 3 `ssot-lint ownership`，缺 `owned` 行会报 `module.owned-missing`。
 - **4 列 `## Seams` 对等表** `| Direction | Peer carrier | Seam | Value / Fact |`：
   - `Direction` ∈ `produces | consumes`；A `produces` 给 B 时 B 必有 `consumes` A；`Seam` 为本模块唯一 kebab-case 名，下游以 `<module>#<seam>` 引用。
   - **提供方与外部接缝单源定义**：`produces` 行与 `Peer carrier == external:<name>` 行在第 4 列用一句话写清领域事实（非空、非 `-`、禁仅写指针），不写 `Currentness`/`Error`/`Scope` 套话列。
-  - **内部消费方单源指针引用**：内部 `consumes` 行第 4 列禁止抄散文，必须只写上游单源指针 `` `<peer>#<peer-seam>` ``（多条以 `、` 分隔），由 `<ssotctl> verify architecture` 双向强制闭合；改指针前若旧散文含重要限定词，先合入对端 `produces` 的 `Value / Fact`。
+  - **内部消费方单源指针引用**：内部 `consumes` 行第 4 列禁止抄散文，必须只写上游单源指针 `` `<peer>#<peer-seam>` ``（多条以 `、` 分隔），若接入 `ssot-lint ownership` 会强制双向闭合；改指针前若旧散文含重要限定词，先合入对端 `produces` 的 `Value / Fact`。
 
 ## 模块设计质量检查清单
 

@@ -41,8 +41,8 @@
 
 ## Plan gates
 
-- [ ] `<ssotctl> verify contract <contracts>` 通过
-- [ ] `<ssotctl> plan frontier --plan <iid>` 无结构错误
+- [ ] 契约校验通过（若已接入 Tier 3 `ssot-lint`，执行 `ssot-lint contract <contracts>`；否则完成契约结构与语义评审）
+- [ ] Delivery DAG 无循环依赖、同波次写面与认领检查项互斥（发布后通过 `glab` / `gh` 与 `git merge-base --is-ancestor` 实时核对前沿）
 - [ ] 每个 Unit 的 owner-native 检查命令明确
 - [ ] 最终 production E2E 入口、真实配置与业务终态 readback 明确
 

@@ -23,6 +23,7 @@ type builtinDef struct {
 func builtinCatalog() []builtinDef {
 	return []builtinDef{
 		{ID: "antigravity", Harness: "antigravity", ModelFamily: "gemini", ACPBin: "agy", ACPArgs: []string{"acp"}, CLIBin: "agy", CLIKind: "agy"},
+		{ID: "omp", Harness: "omp", ModelFamily: "multi", ACPBin: "omp", ACPArgs: []string{"--mode=acp"}, CLIBin: "omp", CLIKind: "omp"},
 		{ID: "opencode", Harness: "opencode", ModelFamily: "multi", ACPBin: "opencode", ACPArgs: []string{"acp"}, CLIBin: "opencode", CLIKind: "opencode"},
 		{ID: "gemini", Harness: "gemini", ModelFamily: "gemini", ACPBin: "gemini", ACPArgs: []string{"--acp"}},
 		{ID: "codex", Harness: "codex", ModelFamily: "openai", ACPBin: "codex-acp", ACPArgs: nil, CLIBin: "codex", CLIKind: "codex"},
@@ -98,7 +99,7 @@ func DetectSelf(explicit string, getenv func(string) string) string {
 
 func LoadPeersFile(cfgDir string) (PeersFile, bool, error) {
 	var pf PeersFile
-	ok, err := readJSONStrict(filepath.Join(cfgDir, "peers.json"), &pf, MaxPriorsBytes)
+	ok, err := readJSONStrict(filepath.Join(cfgDir, "peers.json"), &pf, MaxConfigBytes)
 	return pf, ok, err
 }
 

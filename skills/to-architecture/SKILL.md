@@ -42,10 +42,9 @@ description: 把 L2 User Story 产出为 L3 深模块架构（`ownership.md`、`
 
 - Domain 本地业务规则直接回链 L2 `US-NNNN/AC-XX`；语义自检按 [architecture-method.md](references/architecture-method.md#模块设计质量检查清单) 核对唯一 owner、深模块、跨 Context 一致性与聚合规则（跨层独立设计评审统一在 L4 `to-contract` 收口时执行一次）。
 - 单级向上移交：发现上游业务规则或决策点缺陷时仅切换 [`to-story`](../to-story/SKILL.md) 修复验收后再返回。交付修订时按 [`ship-workflow` SSOT MR](../ship-workflow/references/submit.md#ssot-mr改动-l1l4-设计文档) 产出变更图。
-- 验证命令（轻量合层档无 `ownership.md`/`modules/` 时直接跑 `<ssotctl> verify contract`）：
-  - `<ssotctl> verify architecture`（与 `verify domain` / `make domain-check` 等价）
-  - `<ssotctl> verify architecture --trace <US-NNNN/AC-XX>` / `--production-ownership`
-  - 消费仓文档治理门禁（见[变更验证](../implement/references/validation.md#gate-命令清单)，未接入时报 `NOT_RUN`）
+- 验证命令（优先运行消费仓原生 `make domain-check` / 依赖方向守卫；启用 Tier 3 独立中立 `ssot-lint` 时运行以下入口；轻量合层档无 `ownership.md`/`modules/` 时直入契约验证）：
+  - `ssot-lint ownership`（仅生产目录归属加 `--production-ownership`；按需 `--trace <US-NNNN/AC-XX>`）
+  - 消费仓文档治理门禁与原生模块依赖检查（见[变更验证](../implement/references/validation.md#gate-命令清单)，未接入时报 `NOT_RUN`）
 
 ## Templates
 

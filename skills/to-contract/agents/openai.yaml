@@ -1,4 +1,4 @@
 interface:
   display_name: "To Contract"
   short_description: "Route architecture into executable contracts"
-  default_prompt: "Use $to-contract to compile L3 modules and seams into L4 contracts and run <ssotctl> verify contract."
+  default_prompt: "Use $to-contract to compile L3 modules and seams (or lightweight slices) into L4 black-box contracts with FT/PBT ledgers."

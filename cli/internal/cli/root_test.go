@@ -58,7 +58,7 @@ func TestUnknownFlagExitsTwoAndEmitsSingleJSONReport(t *testing.T) {
 }
 
 func TestCommandGroupsRejectMissingAndUnknownSubcommands(t *testing.T) {
-	for _, group := range []string{"verify", "plan", "setup", "scan"} {
+	for _, group := range []string{"setup", "peer", "retro"} {
 		t.Run(group+"/unknown", func(t *testing.T) {
 			var out, errBuf bytes.Buffer
 			if code := Execute([]string{group, "typo"}, &out, &errBuf); code != ExitError {
@@ -104,7 +104,7 @@ func TestCommandGroupsRejectMissingAndUnknownSubcommands(t *testing.T) {
 
 func TestJSONModeUsesLastBooleanAssignment(t *testing.T) {
 	var out, errBuf bytes.Buffer
-	code := Execute([]string{"verify", "contract", "--all", "x", "--json=1"}, &out, &errBuf)
+	code := Execute([]string{"version", "extra", "--json=1"}, &out, &errBuf)
 	if code != ExitError {
 		t.Fatalf("exit=%d stdout=%q stderr=%q", code, out.String(), errBuf.String())
 	}
@@ -115,7 +115,7 @@ func TestJSONModeUsesLastBooleanAssignment(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &rep); err != nil {
 		t.Fatalf("stdout=%q: %v", out.String(), err)
 	}
-	if rep.Schema != report.Schema || rep.OK || !strings.Contains(rep.Error, "--all cannot be combined") {
+	if rep.Schema != report.Schema || rep.OK || !strings.Contains(rep.Error, "unknown command") {
 		t.Fatalf("report=%+v", rep)
 	}
 

@@ -41,4 +41,4 @@
 ## 权威规则与检视
 
 - 模块页 metadata、Carrier 基数与聚合判据、4 列 `## Seams` 双向对等闭合及深模块检视标准，统一以 [`to-architecture` `SKILL.md`](../../SKILL.md)（含 [`Module design quality`](../../SKILL.md#module-design-quality)）为准；物理目录归属由 `docs/architecture/ownership.md` 的 `Root` 列派生；多个 carrier 共用一个 Runtime 时，以各模块页 `## Module architecture` 末尾的 `owned` 行为准，写法见 [`Module architecture contract`](../../SKILL.md#module-architecture-contract)。`owned` 行只写 `<Root>` 起头的目录根，不写子包级前缀表。
-- 验证运行 `<ssotctl> verify architecture`（与 `<ssotctl> verify domain` / `make domain-check` 等价）。
+- 若项目接入 Tier 3 独立契约 Linter，可运行 `ssot-lint ownership`（或消费仓 `make domain-check`）；未接入时由模块设计质量检查与独立评审把关。

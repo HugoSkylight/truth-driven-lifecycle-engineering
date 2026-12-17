@@ -1,35 +1,13 @@
-# Surface Registration (`docs/.ssot.json`)
+# 前端原生检验固化指南（零外部插件依赖）
 
-消费仓库在 `docs/.ssot.json` 中为每个前端 surface 声明绑定关系。`source_roots` 省略时：仓库根 `DESIGN.md` 默认取 `src`，子目录 `DESIGN.md` 优先取 `<DESIGN.md 所在目录>/src`，该目录不存在时回退到 `<DESIGN.md 所在目录>` 本身；`css_paths` 自动作为自定义属性声明豁免文件。未登记位置的 `DESIGN.md` 会被 `<ssotctl> verify design` 拒绝。
+前端 `DESIGN.md` 契约与 CSS `:root` token 对齐**不再依赖 `docs/.ssot.json` 或外部插件 CLI**，直接固化进前端包自身的原生测试与 Lint 链路：
 
-```json
-{
-  "design_surfaces": {
-    "web/DESIGN.md": {
-      "css_paths": ["web/src/styles/theme.css"],
-      "source_roots": ["web/src"],
-      "color_var_map": {
-        "background": "--background",
-        "foreground": "--foreground",
-        "surface": "--card",
-        "primary": "--primary",
-        "primaryForeground": "--primary-foreground",
-        "secondary": "--secondary",
-        "secondaryForeground": "--secondary-foreground",
-        "muted": "--muted",
-        "mutedForeground": "--muted-foreground",
-        "border": "--border",
-        "ring": "--ring",
-        "destructive": "--destructive",
-        "destructiveForeground": "--destructive-foreground"
-      },
-      "radius_var_map": {
-        "sm": "calc(var(--radius) - 4px)",
-        "md": "calc(var(--radius) - 2px)",
-        "lg": "var(--radius)",
-        "xl": "calc(var(--radius) + 4px)"
-      }
-    }
-  }
-}
-```
+1. **样式红线交给 `stylelint`（或前端原生 Lint）**：
+   - 禁止在组件源码中手写原始 `#hex` / `rgb()` / `hsl()` / `oklch()`、渐变（`linear-gradient` / `bg-gradient-to-*`）或非 4px 倍数任意像素间距；
+   - 将 CSS token 定义文件（如 `src/styles/theme.css`）排除在原始色值红线之外。
+2. **`DESIGN.md` ↔ CSS `:root` 对齐交给同目录原生单测**（如 `src/styles/design-tokens.test.ts` 或零依赖 `node --test` 脚本）：
+   - 校验 frontmatter 7 键（`name`、`description`、`colors`、`typography`、`rounded`、`spacing`、`components`）与 8 个标准 H2 章节；
+   - 解析对应 CSS 文件 `:root` 块，核对每个颜色 token（允许 sRGB 通道误差 ≤ 2）与圆角 token（误差 ≤ 0.5px）；
+   - 校验 `spacing` 满足 4px 网格，且每个同时声明 `backgroundColor` 与 `textColor` 的组件对比度 ≥ 4.5:1；
+   - **正反例自证**：测试套件同时包含合法正例（必 pass）与漂移色值/离网间距/低对比度反例（必 fail）。
+3. **接入 CI**：单测直接随前端 `pnpm test` / `npm test` 或仓库 `make design-check` 自动执行，无需跨仓下载任何外部工具。

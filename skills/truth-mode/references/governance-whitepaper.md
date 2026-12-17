@@ -62,7 +62,7 @@ User Story 从 `UJ-NN` 按 SPIDR 纵向切出端到端主干 `Path US`（锚定 
 
 ### Domain and Deep Modules
 
-Domain 确定事实 owner、领域模型、原子编号 `## 不变量`（``- `INV-NN`：<单条领域不变量>``，一条只写一条规则）与对齐 `US-NNNN/AC-XX` 的本地业务规则；`docs/architecture/ownership.md` 与 `docs/architecture/modules/*.md` 维护登记的深模块；多个 carrier 共用运行载体时，模块页用 `owned` 行声明代码目录根；模块页另维护 4 列 `## Seams` 表（`<module>#<seam>`）：`produces` 行与 `consumes | external:<name>` 行单源定义跨接缝领域事实，内部 `consumes` 行第 4 列只写上游提供方接缝指针 `` `<peer>#<peer-seam>` ``（禁散文双写），接缝级双向闭合由 `<ssotctl> verify domain` 强制校验。跨接缝的数据与调用流转统一在 L4 Contract 的按需 `sequenceDiagram` 中表达。
+Domain 确定事实 owner、领域模型、原子编号 `## 不变量`（``- `INV-NN`：<单条领域不变量>``，一条只写一条规则）与对齐 `US-NNNN/AC-XX` 的本地业务规则；`docs/architecture/ownership.md` 与 `docs/architecture/modules/*.md` 维护登记的深模块；多个 carrier 共用运行载体时，模块页用 `owned` 行声明代码目录根；模块页另维护 4 列 `## Seams` 表（`<module>#<seam>`）：`produces` 行与 `consumes | external:<name>` 行单源定义跨接缝领域事实，内部 `consumes` 行第 4 列只写上游提供方接缝指针 `` `<peer>#<peer-seam>` ``（禁散文双写），若接入 Tier 3 `ssot-lint ownership` 会强制双向闭合。跨接缝的数据与调用流转统一在 L4 Contract 的按需 `sequenceDiagram` 中表达。
 
 ### L4 Contract: UML + Sequence → E2E + FT + PBT
 
@@ -109,15 +109,12 @@ semantic digest、currentness 数据库或固定版本兼容层。一个检查�
 
 ## Harness boundary
 
-Harness 只提供以下项目内接口：
+TDLE 插件与业务仓库 CI 保持解耦，工具职责一分为二：
 
-- `<ssotctl> verify contract`：检查 Contract、FT/AC、carrier/module、测试 symbol 和命令结构；
-- `<ssotctl> scope --against <base>`：合并旧/新 SSOT 图，派生跨层阅读范围与未解析关系，不授予语义通过；
-- `<ssotctl> plan frontier --plan <iid>`：通过项目 workflow 读取当前协作状态，校验 DAG 并派生 runnable frontier。
+- **本地 Agent 运行时（插件内置 `ssotctl`）**：仅服务开发者/Agent 本地协作（`peer` 多 Harness 调度、`retro sessions` 跨 Harness 会话索引、`setup` 本地环境体检、`init` / `version`）；不强绑目标业务仓，不读取业务仓 CI 配置文件；
+- **可选独立中立 Linter（`ssot-lint`，仅重度契约仓 Tier 3 按需选用）**：独立于 TDLE 插件分发，按需检查 L4 契约与 `@covers` 闭合（`ssot-lint contract`）、实施就绪度（`ssot-lint readiness`）、生产目录归属与接缝闭合（`ssot-lint ownership`）、跨文件 AC 标题对齐（`ssot-lint ac-titles`）与薄弱测试扫描（`ssot-lint scan weak-tests`）。轻/中规模项目优先固化业界标准工具（见[分层 CI 护栏配方](../../implement/references/ci-guardrails.md)），无需接入 `ssot-lint`。
 
-结构与增量验证统一由插件的 Go 单二进制 `ssotctl` 承载。
-
-Harness 不批准语义、不保存第二状态、不写协作载体、不认领 Worker、不调度 Executor、不 merge。
+无论哪类工具，都不批准语义、不保存第二状态、不写协作载体、不认领 Worker、不调度 Executor、不 merge。
 自动 Executor 和跨模型裁决只有在产生真实需求并单独设计授权边界后才引入。
 
 项目 skill、gate、检查脚本与指令条款都可退役，存在不等于仍必要。退役理由、被移除能力和承接方式

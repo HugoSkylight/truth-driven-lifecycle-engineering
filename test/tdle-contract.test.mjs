@@ -327,8 +327,9 @@ test("TDLE ships plugin-native SessionStart hooks gated on SSOT repos with sanit
       "# ssot model configuration\n\nPer-role model overrides UNCHECKED_PROSE_MARKER.\n\ndesign: gpt-5.4 @high\nreview: gpt-5.4 @xhigh, claude-opus @high\n\ndefault effort: medium\nreview excludes: mini, flash\nsession hook: on\n",
       "utf8",
     );
+    const codexPluginRoot = path.join(tmpDir, "tdle-plugin");
     const resCodex = spawnSync(process.execPath, [sessionScriptPath], {
-      env: { ...cleanEnv, PLUGIN_ROOT: REPO_ROOT, CLAUDE_PLUGIN_ROOT: REPO_ROOT, CLAUDE_PROJECT_DIR: ssotRepo, CODEX_HOME: codexDir },
+      env: { ...cleanEnv, PLUGIN_ROOT: codexPluginRoot, CLAUDE_PLUGIN_ROOT: codexPluginRoot, CLAUDE_PROJECT_DIR: ssotRepo, CODEX_HOME: codexDir },
       encoding: "utf8",
     });
     assert.equal(resCodex.status, 0, resCodex.stderr);
@@ -339,7 +340,7 @@ test("TDLE ships plugin-native SessionStart hooks gated on SSOT repos with sanit
     assert.doesNotMatch(resCodex.stdout, /UNCHECKED_PROSE_MARKER/);
 
     const resCodexNonSsot = spawnSync(process.execPath, [sessionScriptPath], {
-      env: { ...cleanEnv, PLUGIN_ROOT: REPO_ROOT, CLAUDE_PLUGIN_ROOT: REPO_ROOT, CLAUDE_PROJECT_DIR: nonSsotRepo, CODEX_HOME: codexDir },
+      env: { ...cleanEnv, PLUGIN_ROOT: codexPluginRoot, CLAUDE_PLUGIN_ROOT: codexPluginRoot, CLAUDE_PROJECT_DIR: nonSsotRepo, CODEX_HOME: codexDir },
       encoding: "utf8",
     });
     assert.equal(resCodexNonSsot.status, 0, resCodexNonSsot.stderr);
@@ -347,7 +348,7 @@ test("TDLE ships plugin-native SessionStart hooks gated on SSOT repos with sanit
 
     fs.writeFileSync(path.join(codexDir, "ssot-models.md"), "# ssot model configuration\n\nsession hook: off\n", "utf8");
     const resOff = spawnSync(process.execPath, [sessionScriptPath], {
-      env: { ...cleanEnv, PLUGIN_ROOT: REPO_ROOT, CLAUDE_PROJECT_DIR: ssotRepo, CODEX_HOME: codexDir },
+      env: { ...cleanEnv, PLUGIN_ROOT: codexPluginRoot, CLAUDE_PROJECT_DIR: ssotRepo, CODEX_HOME: codexDir },
       encoding: "utf8",
     });
     assert.equal(resOff.status, 0, resOff.stderr);
@@ -447,6 +448,7 @@ test("TDLE Python-free migration is structurally locked and the three retained t
   const pythonFiles = allFiles
     .filter((file) => file.endsWith(".py"))
     .map((file) => relativePosix(REPO_ROOT, file))
+    .filter((rel) => !rel.startsWith("tools/ssot-lint/"))
     .sort();
   assert.deepEqual(pythonFiles.filter((rel) => rel.startsWith("lib/")), [], "legacy Python source files under lib/");
   assert.deepEqual(pythonFiles, ALLOWED_PYTHON_FILES, "unexpected Python file outside the retained scripts/tests");
@@ -502,7 +504,7 @@ test("TDLE Python-free migration is structurally locked and the three retained t
 });
 
 const RETIRED_SKILL_OR_SCRIPT_RE =
-  /\b(?:to-domain|gitlab-workflow|simplify-code|technical-writing|wayfinder|brainstorm|ssot-mode|setup-ssot)\b|verify-[a-z-]+\.py|\[`?ssot`?\]\(\.\.\/truth-mode\/SKILL\.md\)/;
+  /\b(?:to-domain|gitlab-workflow|simplify-code|technical-writing|wayfinder|brainstorm|ssot-mode|setup-ssot)\b|verify-[a-z-]+\.py|\[`?ssot`?\]\(\.\.\/truth-mode\/SKILL\.md\)|(?:<ssotctl>|ssotctl)\s+(?:verify|graph|scope|plan|readiness|scan)\b/;
 
 function findRetiredSkillTokens(text) {
   const hits = [];
@@ -514,8 +516,8 @@ function findRetiredSkillTokens(text) {
 
 test("TDLE skills enforce openai.yaml completeness, zero duplicate H1-H3 headings, and zero retired skill/script tokens", () => {
   // Positive/negative self-proof for the mechanical detectors so the gate cannot pass vacuously.
-  assert.deepEqual(findRetiredSkillTokens("run ssotctl verify contract via [`truth-mode`](../truth-mode/SKILL.md)"), []);
-  assert.ok(findRetiredSkillTokens("see ssot-mode/tests and verify-story.py and [`ssot`](../truth-mode/SKILL.md)").length >= 3);
+  assert.deepEqual(findRetiredSkillTokens("run ssot-lint contract and ssotctl setup check via [`truth-mode`](../truth-mode/SKILL.md)"), []);
+  assert.ok(findRetiredSkillTokens("see ssot-mode/tests and verify-story.py and [`ssot`](../truth-mode/SKILL.md) and ssotctl verify contract").length >= 4);
   assert.equal(findHeadingCollisions("# A\n## One\n## Two\n").length, 0);
   assert.equal(findHeadingCollisions("# A\n## Dup\n## Dup\n").length, 1);
 
@@ -562,4 +564,21 @@ test("TDLE skills enforce openai.yaml completeness, zero duplicate H1-H3 heading
     }
   }
   assert.deepEqual(staleHits, [], `Retired skill/script tokens remain:\n${staleHits.join("\n")}`);
+});
+
+test("standalone tools/ssot-lint module has zero Go dependency on ssotctl", () => {
+  const ssotLintDir = path.join(REPO_ROOT, "tools/ssot-lint");
+  assert.ok(fs.existsSync(path.join(ssotLintDir, "go.mod")), "tools/ssot-lint/go.mod must exist");
+  assert.ok(fs.existsSync(path.join(ssotLintDir, "spec/VERIFICATION-SPEC.md")), "tools/ssot-lint/spec/VERIFICATION-SPEC.md must exist");
+  const coupled = [];
+  for (const file of walkFiles(ssotLintDir)) {
+    const rel = relativePosix(REPO_ROOT, file);
+    if (rel.startsWith("tools/ssot-lint/dist/")) continue;
+    if (!/\.(?:go|mod)$/.test(rel)) continue;
+    const text = fs.readFileSync(file, "utf8");
+    if (text.includes("plugins/tdle") || text.includes("truth-driven-lifecycle-engineering/cli")) {
+      coupled.push(rel);
+    }
+  }
+  assert.deepEqual(coupled, [], `tools/ssot-lint must not import ssotctl:\n${coupled.join("\n")}`);
 });

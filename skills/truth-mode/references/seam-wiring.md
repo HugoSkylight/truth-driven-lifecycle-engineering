@@ -13,7 +13,7 @@
 |---|---|---|---|
 ```
 
-- `Direction`：取值闭集为 `produces` 或 `consumes`。每条 seam 是一个方向上的一次传递：模块 A `consumes` 模块 B 时，模块 B 必须在自身 `## Seams` 表至少声明一行 `produces` 指向模块 A，并由 A 的 `consumes` 行第 4 列精确引用该 `<peer>#<peer-seam>`（由 `<ssotctl> verify domain` 强制校验接缝级双向闭合）。
+- `Direction`：取值闭集为 `produces` 或 `consumes`。每条 seam 是一个方向上的一次传递：模块 A `consumes` 模块 B 时，模块 B 必须在自身 `## Seams` 表至少声明一行 `produces` 指向模块 A，并由 A 的 `consumes` 行第 4 列精确引用该 `<peer>#<peer-seam>`（接入 Tier 3 `ssot-lint ownership` 时强制校验接缝级双向闭合）。
 - `Peer carrier`：对端 L3 深模块 slug，或外部系统 `external:<name>`。
 - `Seam`：本模块内唯一的小写 kebab-case 接缝名（如 `consume-order-events`）。下游 L4 Contract 统一以 `<module>#<seam>` 引用该接缝。
 - `Value / Fact` 按方向与 peer 分两类，构成单源定义/指针引用分工：
@@ -37,7 +37,7 @@
 
 ## 3. 机械门禁与验收边界
 
-- `make domain-check`（`<ssotctl> verify domain`）：强制校验 `docs/architecture/ownership.md` 登记的深模块闭集与 `Root` 列覆盖、模块页 `Carrier/Context/Capability/Runtime` metadata 与登记一致、必选三节结构（禁止手写 `### 路径前缀` 表）、共用运行载体模块页的 `owned` 声明、`## Seams` 4 列格式（内部 `consumes` 第 4 列必须为 `<peer>#<peer-seam>` 指针）与接缝级双向闭合，以及 L2 AC 到 Domain owner 的全量闭环。
-- `make contract-check`（`<ssotctl> verify contract`）：校验契约唯一 `L3 module` 归属、`Seams` 元数据对 `<module>#<seam>` 的引用闭合、`UML classDiagram <<seam>>` 到 `FT-*` 的正向基线覆盖，以及 `US-NNNN/AC-XX` 验收账本全覆盖。
+- `make domain-check`（可选 Tier 3 `ssot-lint ownership`）：校验 `docs/architecture/ownership.md` 登记的深模块闭集与 `Root` 列覆盖、模块页 `Carrier/Context/Capability/Runtime` metadata 与登记一致、必选三节结构（禁止手写 `### 路径前缀` 表）、共用运行载体模块页的 `owned` 声明、`## Seams` 4 列格式（内部 `consumes` 第 4 列必须为 `<peer>#<peer-seam>` 指针）与接缝级双向闭合，以及 L2 AC 到 Domain owner 的全量闭环。
+- `make contract-check`（可选 Tier 3 `ssot-lint contract`）：校验契约唯一 `L3 module` 归属、`Seams` 元数据对 `<module>#<seam>` 的引用闭合、`UML classDiagram <<seam>>` 到 `FT-*` 的正向基线覆盖，以及 `US-NNNN/AC-XX` 验收账本全覆盖。
 - 模块层序门禁（见[变更验证](../../implement/references/validation.md#gate-命令清单)，**实施阶段 `implement` 静态门禁**，不在 L3 设计阶段执行）：若消费仓库在 `Makefile`/CI 接入了层序检查，校验多模块共进程载体（按消费仓库 `AGENTS.md` 中的 carrier slug 分层约定）的一级子目录对齐 L3 module slug 或共享支撑层，且共享底层包零反向依赖模块包。仓库未接入时按 `NOT_RUN: 未接入 模块层序检查` 报告，不以其它检查冒充。
 - 结构门禁通过只证明声明与图谱闭合；真实调用链组合与业务终态 readback 由 `implement` 的三层 Proof 实跑证明。

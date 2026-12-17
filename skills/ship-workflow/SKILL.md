@@ -15,7 +15,7 @@ description: >
 
 进入写操作前，先只读探测项目的**两条独立轴**：
 - **代码托管轴（Code Forge）**：读取 `git remote get-url origin`（或 `<ssotctl> setup check` 的 `repository.forge`）与当前分支/target/pipeline 状态。
-- **任务追踪轴（Work Tracker）**：读取仓库 `AGENTS.md` / `docs/.ssot.json` 的声明（若有），并探测当前环境已安装的 CLI（`glab`、`gh`、`jira` 等）与已挂载的 MCP 工具。
+- **任务追踪轴（Work Tracker）**：读取仓库 `AGENTS.md` 的声明（若有），并探测当前环境已安装的 CLI（`glab`、`gh`、`jira` 等）与已挂载的 MCP 工具。
 
 若项目未声明任务追踪平台且存在歧义，**先简短询问用户确认一次**（GitLab Issues / GitHub Issues / Linear / Jira / Notion / 飞书 / 仅代码 PR 不关联工单），建议记住偏好不再重复问。
 

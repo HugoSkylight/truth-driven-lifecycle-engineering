@@ -698,7 +698,7 @@ func TestCheckReportsSSOTRepoAndGatesFromMakefile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if plain.SSOTRepo || plain.Gates.Makefile != nil || len(plain.Gates.Present) != 0 || !reflect.DeepEqual(plain.Gates.Missing, setup.GateTargets) {
+	if plain.SSOTRepo || plain.Gates.Makefile != nil || len(plain.Gates.Present) != 0 || len(plain.Gates.Missing) != 0 {
 		t.Fatalf("unexpected plain gates: %+v", plain.Gates)
 	}
 
@@ -706,13 +706,13 @@ func TestCheckReportsSSOTRepoAndGatesFromMakefile(t *testing.T) {
 		".PHONY: docs-governance-check domain-check",
 		"X := y",
 		"Y := contract-check: decoy",
-		"Z ::= story-check: decoy",
+		"Z ::= lint: decoy",
 		"docs-governance-check:",
 		"\t@echo ok",
-		"outcome-check contract-check: prereq",
+		"test contract-check: prereq",
 		"\t@echo multi",
 		"# design-check:",
-		"\tlean-check:",
+		"\tlint:",
 	}, "\n") + "\n"
 	if err := os.WriteFile(filepath.Join(repoDir, "Makefile"), []byte(makefileContent), 0o644); err != nil {
 		t.Fatal(err)
@@ -726,12 +726,24 @@ func TestCheckReportsSSOTRepoAndGatesFromMakefile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if withMakefile.SSOTRepo || withMakefile.Gates.Makefile == nil || *withMakefile.Gates.Makefile != "Makefile" {
+	if withMakefile.SSOTRepo || withMakefile.Gates.Makefile == nil || *withMakefile.Gates.Makefile != "Makefile" || len(withMakefile.Gates.Missing) != 0 {
 		t.Fatalf("unexpected withMakefile: ssot=%v gates=%+v", withMakefile.SSOTRepo, withMakefile.Gates)
 	}
-	wantPresent := []string{"docs-governance-check", "outcome-check", "contract-check"}
+	wantPresent := []string{"test", "docs-governance-check", "contract-check"}
 	if !reflect.DeepEqual(withMakefile.Gates.Present, wantPresent) {
 		t.Fatalf("present=%v, want %v", withMakefile.Gates.Present, wantPresent)
+	}
+
+	lintJSON := filepath.Join(repoDir, ".ssot-lint.json")
+	if err := os.WriteFile(lintJSON, []byte("{}\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	resLintJSON, err := setup.Check(repoDir, "auto", env)
+	if err != nil || !resLintJSON.SSOTRepo {
+		t.Fatalf("expected ssot_repo=true with .ssot-lint.json")
+	}
+	if err := os.Remove(lintJSON); err != nil {
+		t.Fatal(err)
 	}
 
 	missionPath := filepath.Join(repoDir, "docs", "MISSION.md")

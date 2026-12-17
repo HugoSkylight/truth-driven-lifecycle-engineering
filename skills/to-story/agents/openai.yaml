@@ -1,4 +1,4 @@
 interface:
   display_name: "To Story"
   short_description: "Route outcomes into flows and stories"
-  default_prompt: "Use $to-story to slice outcomes and journeys into SPIDR User Stories and run ssotctl verify story."
+  default_prompt: "Use $to-story to slice outcomes and journeys into SPIDR User Stories with testable AC and EX tables."

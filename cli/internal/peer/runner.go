@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -112,48 +113,50 @@ func TouchedPaths(before, after RepoSnapshot) []string {
 }
 
 type RunRequest struct {
-	PeerID     string
-	Dimension  string
-	Mode       TrustMode
-	Cwd        string
-	Repo       string
-	Prompt     string
-	Model      string
-	Effort     string
-	Resume     string
-	Self       string
-	TimeoutSec int
-	AllowOnce  bool
-	Force      bool
-	Now        time.Time
-	Getenv     func(string) string
-	LookPath   func(string) (string, error)
+	PeerID         string
+	Mode           TrustMode
+	Cwd            string
+	Repo           string
+	Prompt         string
+	Model          string
+	Effort         string
+	Resume         string
+	Self           string
+	TimeoutSec     int
+	AllowOnce      bool
+	Force          bool
+	StrictSnapshot bool
+	Stream         io.Writer
+	Now            time.Time
+	Getenv         func(string) string
+	LookPath       func(string) (string, error)
 }
 
 type RunResult struct {
 	OK                bool          `json:"ok"`
 	Status            string        `json:"status"`
+	ErrorKind         string        `json:"error_kind,omitempty"`
 	Peer              string        `json:"peer,omitempty"`
 	Harness           string        `json:"harness,omitempty"`
 	Transport         TransportKind `json:"transport,omitempty"`
-	Dimension         string        `json:"dimension"`
+	CurrentModel      string        `json:"current_model,omitempty"`
 	Mode              TrustMode     `json:"mode"`
 	Answer            string        `json:"answer,omitempty"`
 	SessionID         string        `json:"session_id,omitempty"`
 	DurationMS        int64         `json:"duration_ms"`
 	NeedsTrust        bool          `json:"needs_trust,omitempty"`
-	FallbackPeer      string        `json:"fallback_peer,omitempty"`
-	PriorsStale       bool          `json:"priors_stale,omitempty"`
 	DeniedPermissions []string      `json:"denied_permissions,omitempty"`
+	WorkspaceChanged  bool          `json:"workspace_changed,omitempty"`
 	ReadOnlyViolation bool          `json:"read_only_violation,omitempty"`
 	TouchedFiles      []string      `json:"touched_files,omitempty"`
 	HeadChanged       bool          `json:"head_changed,omitempty"`
+	Warning           string        `json:"warning,omitempty"`
 	Error             string        `json:"error,omitempty"`
 }
 
 func Run(ctx context.Context, cfgDir string, req RunRequest) (RunResult, error) {
-	if err := ValidateSlug("dimension", req.Dimension); err != nil {
-		return RunResult{}, err
+	if strings.TrimSpace(req.PeerID) == "" {
+		return RunResult{}, errors.New("peer is required; run `ssotctl peer probe` to inspect ready peers and pass --peer <id>")
 	}
 	mode := req.Mode
 	if mode == "" {
@@ -182,108 +185,78 @@ func Run(ctx context.Context, cfgDir string, req RunRequest) (RunResult, error) 
 		repo = cwd
 	}
 
-	ranked, err := Rank(cfgDir, RankOptions{
-		Dimension: req.Dimension,
-		Mode:      mode,
-		Repo:      repo,
-		Self:      req.Self,
-		Now:       now,
-		Getenv:    req.Getenv,
-		LookPath:  req.LookPath,
+	disc, err := Discover(cfgDir, DiscoverOptions{
+		Self:     req.Self,
+		Now:      now,
+		Getenv:   req.Getenv,
+		LookPath: req.LookPath,
 	})
 	if err != nil {
 		return RunResult{}, err
 	}
+	tf, err := LoadTrust(cfgDir)
+	if err != nil {
+		return RunResult{}, err
+	}
 
-	var chosen *RankedPeer
-	var fallback string
-	if req.PeerID != "" {
-		for i := range ranked.Candidates {
-			c := &ranked.Candidates[i]
-			if c.Peer.ID == req.PeerID {
-				chosen = c
-			} else if c.Eligible && fallback == "" {
-				fallback = c.Peer.ID
-			}
+	var chosen *PeerSpec
+	for i := range disc.Peers {
+		if disc.Peers[i].ID == req.PeerID && disc.Peers[i].Available {
+			chosen = &disc.Peers[i]
+			break
 		}
-		if chosen == nil {
-			return RunResult{
-				OK:          false,
-				Status:      "peer_unavailable",
-				Peer:        req.PeerID,
-				Dimension:   req.Dimension,
-				Mode:        mode,
-				PriorsStale: ranked.PriorsStale,
-				Error:       fmt.Sprintf("peer %q is not available on this machine", req.PeerID),
-			}, nil
-		}
-	} else {
-		for i := range ranked.Candidates {
-			c := &ranked.Candidates[i]
-			if c.Eligible {
-				if chosen == nil {
-					chosen = c
-				} else if fallback == "" {
-					fallback = c.Peer.ID
-				}
-			}
-		}
-		// If no trusted candidate exists, surface the top NeedsTrust candidate for TOFU onboarding.
-		if chosen == nil {
-			for i := range ranked.Candidates {
-				c := &ranked.Candidates[i]
-				if c.NeedsTrust {
-					chosen = c
-					break
-				}
-			}
-		}
-		if chosen == nil {
-			return RunResult{
-				OK:          false,
-				Status:      "no_peer_available",
-				Dimension:   req.Dimension,
-				Mode:        mode,
-				PriorsStale: ranked.PriorsStale,
-				Error:       "no eligible external peer available; fall back to current host",
-			}, nil
-		}
+	}
+	if chosen == nil {
+		return RunResult{
+			OK:        false,
+			Status:    "peer_unavailable",
+			ErrorKind: "peer_unavailable",
+			Peer:      req.PeerID,
+			Mode:      mode,
+			Error:     fmt.Sprintf("peer %q is not available on this machine", req.PeerID),
+		}, nil
+	}
+	if chosen.IsSelf {
+		return RunResult{
+			OK:        false,
+			Status:    "is_self",
+			ErrorKind: "is_self",
+			Peer:      chosen.ID,
+			Harness:   chosen.Harness,
+			Transport: chosen.Transport,
+			Mode:      mode,
+			Error:     fmt.Sprintf("peer %q is the current host harness; choose another peer", chosen.ID),
+		}, nil
 	}
 
 	res := RunResult{
-		Peer:         chosen.Peer.ID,
-		Harness:      chosen.Peer.Harness,
-		Transport:    chosen.Peer.Transport,
-		Dimension:    req.Dimension,
-		Mode:         mode,
-		FallbackPeer: fallback,
-		PriorsStale:  ranked.PriorsStale,
+		Peer:      chosen.ID,
+		Harness:   chosen.Harness,
+		Transport: chosen.Transport,
+		Mode:      mode,
 	}
 
 	// 1. Fail-closed TOFU trust enforcement.
-	if chosen.Trust == ModeDenied {
+	trust := tf.EffectiveTrust(repo, chosen.ID)
+	if trust == ModeDenied {
 		res.Status = "trust_denied"
-		res.Error = fmt.Sprintf("peer %q is explicitly denied in trust policy", chosen.Peer.ID)
+		res.ErrorKind = "trust_denied"
+		res.Error = fmt.Sprintf("peer %q is explicitly denied in trust policy", chosen.ID)
 		return res, nil
 	}
-	if !Allows(chosen.Trust, mode) && !req.AllowOnce {
+	if !Allows(trust, mode) && !req.AllowOnce {
 		res.Status = "trust_required"
+		res.ErrorKind = "trust_required"
 		res.NeedsTrust = true
-		res.Error = fmt.Sprintf("peer %q is not trusted for %s mode; grant with `ssotctl peer trust grant %s --mode %s` or pass --allow-once", chosen.Peer.ID, mode, chosen.Peer.ID, mode)
+		res.Error = fmt.Sprintf("peer %q is not trusted for %s mode; grant with `ssotctl peer trust grant %s --mode %s` or pass --allow-once", chosen.ID, mode, chosen.ID, mode)
 		return res, nil
 	}
 
-	// 2. Cooldown guard.
-	if chosen.CooldownRemainSec > 0 && !req.Force {
-		res.Status = "cooldown"
-		res.Error = fmt.Sprintf("peer %q is cooling down for %ds (%s)", chosen.Peer.ID, chosen.CooldownRemainSec, chosen.CooldownReason)
-		return res, nil
-	}
-
-	// 3. Pre-run snapshot & clean-worktree gate for isolated-write.
+	// 2. Pre-run snapshot & clean-worktree gate for isolated-write.
 	before := TakeSnapshot(cwd)
 	if mode == ModeIsolatedWrite && before.IsGit && len(before.Files) > 0 && !req.Force {
 		res.Status = "dirty_workspace"
+		res.ErrorKind = "dirty_workspace"
 		res.Error = fmt.Sprintf("isolated-write requires a clean git worktree (%d dirty file(s) in %s)", len(before.Files), cwd)
 		return res, nil
 	}
@@ -297,107 +270,88 @@ func Run(ctx context.Context, cfgDir string, req RunRequest) (RunResult, error) 
 
 	started := time.Now()
 	var (
-		answer     string
-		sessionID  string
-		deniedPerm []string
-		callErr    error
+		answer       string
+		sessionID    string
+		currentModel string
+		deniedPerm   []string
+		callErr      error
 	)
 
-	bin := chosen.Peer.BinaryPath
+	bin := chosen.BinaryPath
 	if bin == "" {
-		bin = chosen.Peer.Command
+		bin = chosen.Command
 	}
 
-	switch chosen.Peer.Transport {
+	switch chosen.Transport {
 	case TransportACP:
 		acpRes, err := RunACP(runCtx, ACPCallRequest{
 			Command: bin,
-			Args:    chosen.Peer.Args,
+			Args:    chosen.Args,
 			Cwd:     cwd,
 			Prompt:  req.Prompt,
 			Mode:    mode,
 			Model:   req.Model,
 			Effort:  req.Effort,
 			Resume:  req.Resume,
+			Stream:  req.Stream,
 		})
 		answer = acpRes.Answer
 		sessionID = acpRes.SessionID
+		currentModel = acpRes.CurrentModel
 		deniedPerm = acpRes.DeniedPermissions
 		callErr = err
 	case TransportCLI:
-		answer, sessionID, callErr = runCLIAdapter(runCtx, chosen.Peer, bin, cwd, req, mode)
+		answer, sessionID, callErr = runCLIAdapter(runCtx, *chosen, bin, cwd, req, mode)
+		currentModel = req.Model
+		if currentModel == "" {
+			currentModel = probeCLIDefaultModel(chosen.CLIKind, req.Getenv)
+		}
 	default:
-		callErr = fmt.Errorf("unsupported transport %q", chosen.Peer.Transport)
+		callErr = fmt.Errorf("unsupported transport %q", chosen.Transport)
 	}
 
-	durMS := time.Since(started).Milliseconds()
-	res.DurationMS = durMS
+	res.DurationMS = time.Since(started).Milliseconds()
 	res.Answer = answer
 	res.SessionID = sessionID
+	res.CurrentModel = currentModel
 	res.DeniedPermissions = deniedPerm
 
-	// 4. Post-run Git snapshot guardrail (double insurance for read-only).
+	// 3. Post-run workspace snapshot (advisory in shared worktrees; hard error only with StrictSnapshot).
 	after := TakeSnapshot(cwd)
 	touched := TouchedPaths(before, after)
 	headChanged := before.IsGit && after.IsGit && before.Head != after.Head
+	workspaceChanged := headChanged || len(touched) > 0
+	res.WorkspaceChanged = workspaceChanged
 	res.TouchedFiles = touched
 	res.HeadChanged = headChanged
 
-	if mode == ModeReadOnly && (headChanged || len(touched) > 0) {
+	// 4. Prioritize real execution/rate-limit/timeout errors so they are never masked by snapshot diffs.
+	if callErr != nil {
+		kind := ClassifyError(callErr)
 		res.OK = false
-		res.Status = "read_only_violation"
-		res.ReadOnlyViolation = true
-		res.Error = fmt.Sprintf("read-only guardrail triggered: head_changed=%v touched=%v", headChanged, touched)
-		_ = RecordFailure(cfgDir, chosen.Peer.ID, "read_only_violation", DefaultCooldownSec, time.Now().UTC())
-		_ = AppendTelemetry(cfgDir, TelemetryEntry{
-			Timestamp:   time.Now().UTC(),
-			Peer:        chosen.Peer.ID,
-			Harness:     chosen.Peer.Harness,
-			ModelFamily: chosen.Peer.ModelFamily,
-			Dimension:   req.Dimension,
-			Mode:        mode,
-			OK:          false,
-			DurationMS:  durMS,
-			Repo:        repo,
-			ErrorKind:   "read_only_violation",
-		})
+		res.Status = kind
+		res.ErrorKind = kind
+		res.Error = callErr.Error()
+		if mode == ModeReadOnly && workspaceChanged {
+			res.Warning = fmt.Sprintf("workspace changed during read-only run (head_changed=%v touched=%d)", headChanged, len(touched))
+		}
 		return res, nil
 	}
 
-	if callErr != nil {
-		res.OK = false
-		res.Status = "execution_error"
-		res.Error = callErr.Error()
-		_ = RecordFailure(cfgDir, chosen.Peer.ID, callErr.Error(), DefaultCooldownSec, time.Now().UTC())
-		_ = AppendTelemetry(cfgDir, TelemetryEntry{
-			Timestamp:   time.Now().UTC(),
-			Peer:        chosen.Peer.ID,
-			Harness:     chosen.Peer.Harness,
-			ModelFamily: chosen.Peer.ModelFamily,
-			Dimension:   req.Dimension,
-			Mode:        mode,
-			OK:          false,
-			DurationMS:  durMS,
-			Repo:        repo,
-			ErrorKind:   "execution_error",
-		})
-		return res, nil
+	if mode == ModeReadOnly && workspaceChanged {
+		if req.StrictSnapshot {
+			res.OK = false
+			res.Status = "read_only_violation"
+			res.ErrorKind = "read_only_violation"
+			res.ReadOnlyViolation = true
+			res.Error = fmt.Sprintf("read-only guardrail triggered: head_changed=%v touched=%v", headChanged, touched)
+			return res, nil
+		}
+		res.Warning = fmt.Sprintf("workspace changed during read-only run (head_changed=%v touched=%d); verify whether caused by concurrent work", headChanged, len(touched))
 	}
 
 	res.OK = true
 	res.Status = "ok"
-	_ = ClearCooldown(cfgDir, chosen.Peer.ID)
-	_ = AppendTelemetry(cfgDir, TelemetryEntry{
-		Timestamp:   time.Now().UTC(),
-		Peer:        chosen.Peer.ID,
-		Harness:     chosen.Peer.Harness,
-		ModelFamily: chosen.Peer.ModelFamily,
-		Dimension:   req.Dimension,
-		Mode:        mode,
-		OK:          true,
-		DurationMS:  durMS,
-		Repo:        repo,
-	})
 	return res, nil
 }
 
@@ -464,6 +418,15 @@ func runCLIAdapter(ctx context.Context, spec PeerSpec, bin, cwd string, req RunR
 		}
 		if req.Resume != "" {
 			args = append(args, "--conversation", req.Resume)
+		}
+
+	case "omp":
+		args = append(args, "-p", req.Prompt)
+		if req.Model != "" {
+			args = append(args, "--model="+req.Model)
+		}
+		if req.Resume != "" {
+			args = append(args, "--resume="+req.Resume)
 		}
 
 	case "opencode":

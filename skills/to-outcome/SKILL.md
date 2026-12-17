@@ -53,10 +53,10 @@ description: 产出 L1 Mission、L2 Outcome 与 User Journey（含决策点 `UJ-
 - 每个 Journey 只有一个角色、情境、目标和视图；节点以用户活动与业务决策（`UJ-NN.SXX` / `UJ-NN.DXX`）而非技术组件命名，严禁引用 `US-NNNN`。
 - 下游只引用上游，不把消费者清单写回 Mission、Outcome 或 Journey。
 - 验证范围按[变更验证](../implement/references/validation.md)的任务类型与改动面选择。本层设计修订只要求 Mission/Outcome/Journey 结构、语义与受影响下游结构闭环；未改生产代码时不运行行为、现场或变异测试。
-- 机械结构验证：`<ssotctl> verify outcome`（或 `make outcome-check`），并按[变更验证](../implement/references/validation.md#gate-命令清单)运行文档治理门禁（未接入时报 `NOT_RUN`）。断言覆盖 Mission 不引用下游 ID、
+- 结构核对：优先运行仓库自有文档治理检查（未接入时报 `NOT_RUN`），并核对 Mission 不引用下游 ID、
   Outcome 必选章节与禁含下游消费者 ID、Journey 四节结构与三列节点表（拒绝带「结局」列的四列旧格式）、`UJ-NN.(D|S)\d{2}` 节点提取及 `OC-NNNN` 对齐、
   `UJ-NN.DXX` 决策点在流程图中至少包含两条出边分支、Journey 禁引 `US-NNNN` 单向防环、README 索引一致性。
-  Mermaid 语法由现有全局 AST 检查器负责，本层脚本不以 regex 冒充完整语法验证。
+  Mermaid 语法由仓库原生 Mermaid 检查器或评审负责，不强绑外部插件二进制。
 - 语义自检：用业务场景检验 Mission 是否裁决价值冲突、Outcome 口径是否闭合、
   Journey 流程图主干与决策点是否到达可观察终态；脚本通过不构成这些结论。
 - 缺陷移交与恢复：直接上游是用户/使命责任人；本层缺陷由本层修复，向下交接至

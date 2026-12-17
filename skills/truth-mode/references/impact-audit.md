@@ -16,20 +16,18 @@
 
 ## 统一入口
 
-修改前可指定当前锚点或路径；修改后以固定 Git 基线重算，显式锚点只能扩大范围，不能排除实际 diff。
+修改前可按锚点或文件路径反查上下游；修改后以固定 Git 基线核对受影响 SSOT 文件与稳定 ID：
 
 ```sh
-<ssotctl> scope --against <base>
-<ssotctl> scope --against <base> --anchor <stable-id>
-<ssotctl> scope --against <base> --path docs/<carrier>.md
+git diff --name-status <base> -- docs/
+git grep -n "<stable-id>" -- docs/
 ```
 
 命令在消费仓库根目录执行。
 
-stdout 是包含旧/新原文位置、纳入理由、关系与未解析项的临时 JSON，可重定向到仓库外临时文件。
-不把它作为长期事实或审批记录。该命令只派生 SSOT 阅读范围，不定位生产代码，不运行 Gate（源码、`@covers(...)` 测试或 `docs/contracts/**` 变更对 Contract 的受影响选择由 `<ssotctl> verify contract --against <base>` 的 Graph scope 计算；L3 变更不触发数据库扫描或 smoke）。
-`scope_status` 只说明声明关系的范围推导是否完整；`semantic_status=unverified` 不因退出码 0 改变。
-无法解析基线/选择器是命令错误；未识别的 SSOT 变更、缺引用等范围缺口必须显式处理（历史基线的旧契约目录由 harness 在回读基线时按同名迁移自动映射，当前只接受 `docs/contracts/**`），不能解释为没有影响。`README.md` 等派生导航索引仍走[变更验证](../../implement/references/validation.md#gate-命令清单)的文档治理门禁（未接入时报 `NOT_RUN`），不产生业务节点。
+先按 `git diff` 列出本次变动的稳定 ID（`OC-*`、`UJ-*`、`US-NNNN/AC-XX`、`<module>#<seam>`、`<contract>/(FT|PBT)-NN`），再沿稳定 ID 链向上读定义、向下反查全部引用方。源码、`@covers(...)` 测试或 `docs/contracts/**` 变更对契约的受影响选择，在接入 Tier 3 `ssot-lint` 的仓库可运行 `ssot-lint contract --against <base>` 辅助定位；L3 变更不触发数据库扫描或 smoke。
+核查范围推导只说明引用关系完整，`semantic_status` 仍须经人工/独立语义审阅确认。
+未识别的 SSOT 变更或断链引用必须显式处理，不能解释为没有影响。`README.md` 等派生导航索引仍走[变更验证](../../implement/references/validation.md#gate-命令清单)的文档治理门禁（未接入时报 `NOT_RUN`），不产生业务节点。
 
 ## 原文核查循环
 

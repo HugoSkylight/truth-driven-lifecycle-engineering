@@ -14,7 +14,6 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/HugoSkylight/truth-driven-lifecycle-engineering"
-	"github.com/HugoSkylight/truth-driven-lifecycle-engineering/cli/internal/config"
 	"github.com/HugoSkylight/truth-driven-lifecycle-engineering/cli/internal/skillinstall"
 )
 
@@ -97,7 +96,7 @@ func init() {
 func initRoot(cmd *cobra.Command, scope string) (string, error) {
 	switch scope {
 	case "project":
-		return config.ResolveRepo(Opts.Repo)
+		return resolveRepo(Opts.Repo)
 	case "user":
 		return os.UserHomeDir()
 	case "":
@@ -109,7 +108,7 @@ func initRoot(cmd *cobra.Command, scope string) (string, error) {
 		if err != nil || info.Mode()&os.ModeCharDevice == 0 {
 			return "", errors.New("非交互模式请传入 --scope project 或 --scope user")
 		}
-		root, err := config.ResolveRepo(Opts.Repo)
+		root, err := resolveRepo(Opts.Repo)
 		if err != nil {
 			return "", err
 		}

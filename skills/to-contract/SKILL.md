@@ -30,7 +30,7 @@ description: 把已接受的 L3 深模块、轻量合层档下的 L2 Story，或
    - `### 不变量与禁止漂移`：非空，每条一句可判定的黑盒不变量（禁止写源码路径或 `Test*` 函数名字面量）。
 2. **`## 2. 设计图`（按需准入的黑盒边界视图）**：
    - `### 类图`（按需 `classDiagram`）：只画对外 `<<seam>>` / `<<interface>>`、`<<enumeration>>` 与边界值对象，严禁画包内私有辅助 struct 或内部实现字段。
-   - `### 状态图`（按需 `stateDiagram-v2`：仅满足跨事件持久化、同事件异态异果、非法转换显式拒绝时绘制）：`<ssotctl> verify contract` 拦截缺 `[*] -->` 初态、不可达状态、无非自环出边且未标 `--> [*]` 卡死状态、转移标签裸 `;` 与编号重复。
+   - `### 状态图`（按需 `stateDiagram-v2`：仅满足跨事件持久化、同事件异态异果、非法转换显式拒绝时绘制）：独立中立 `ssot-lint contract` 拦截缺 `[*] -->` 初态、不可达状态、无非自环出边且未标 `--> [*]` 卡死状态、转移标签裸 `;` 与编号重复。
    - `### 时序图`（按需 `sequenceDiagram`：仅保留跨边界异步竞态、多步协作与故障恢复，含 `alt/critical`）：每个 `alt`/`critical` 分支须由 `FT` 认领。
    - 严禁包含 `### 存储模型` 子节或手抄物理列 `erDiagram`。
 3. **`## 3. 验证账本`（`FT` / `PBT`）**：
@@ -45,14 +45,15 @@ description: 把已接受的 L3 深模块、轻量合层档下的 L2 Story，或
 
 - 仓库存在 `docs/user-story/` 时，账本至少锚定 1 个真实 `US-NNNN/AC-XX`，且每个被引用 `AC` 至少被 1 行非 `design_blocked` 的 `FT/PBT` 证明；对适用 `EX-*`，同行须含其所属 `US-NNNN/AC-NN`。
 - 设计阶段严禁修改生产或测试代码，也严禁写空壳/无断言桩代码消除未认领警告（消费仓配了 `legacy_unclaimed_allowlist` 时按 [project.md](../truth-mode/references/project.md) 登记）。
-- 机械检查通过后，按 [`code-review`](../code-review/SKILL.md) 派发 **1 次**独立高阶推理评审核查 L1–L4 语义承接、每条 `FT` 的 `Reject` 实效性、`PBT` 不变量强度及受影响面已有冻结测试冲突。发现直接上游缺陷时单级返回对应 owner（有独立 L3 回 [`to-architecture`](../to-architecture/SKILL.md)，无独立 L3 回 [`to-story`](../to-story/SKILL.md)）修复并重跑对应 `<ssotctl> verify ...` 检查，不在 L4 放宽规则。
+- 机械检查通过后，按 [`code-review`](../code-review/SKILL.md) 派发 **1 次**独立高阶推理评审核查 L1–L4 语义承接、每条 `FT` 的 `Reject` 实效性、`PBT` 不变量强度及受影响面已有冻结测试冲突。发现直接上游缺陷时单级返回对应 owner（有独立 L3 回 [`to-architecture`](../to-architecture/SKILL.md)，无独立 L3 回 [`to-story`](../to-story/SKILL.md)）修复并重跑对应检查，不在 L4 放宽规则。
 - 交付修订时同时产出变更图并控制规模，见 [`ship-workflow` SSOT MR](../ship-workflow/references/submit.md#ssot-mr改动-l1l4-设计文档)；通过 Human review 后交 [`to-plan`](../to-plan/SKILL.md)（或单 Unit 直入 [`implement`](../implement/SKILL.md)）。
 
 ## Validation
 
-- `<ssotctl> verify contract <contract paths>`（Contract MR 必跑显式全检）
-- `<ssotctl> verify contract --all`（全量审计） / `--against <base>`（增量受影响范围）
-- 触及 `.qnt` / `.lean` 或其 `@sources` 等绑定面时按 [formal-methods.md](references/formal-methods.md) 与[变更验证](../implement/references/validation.md#gate-命令清单)运行对应形式化检查；文档治理门禁未接入时报 `NOT_RUN`。详细规则见 [seam-wiring.md](../truth-mode/references/seam-wiring.md)。
+- 优先运行消费仓自有 `make contract-check`，或启用 Tier 3 独立中立 Linter：
+  - `ssot-lint contract <contract paths>`（Contract MR 显式全检）
+  - `ssot-lint contract --all`（全量审计） / `--against <base>`（增量受影响范围）
+- 触及 `.qnt` / `.lean` 或其 `@sources` 等绑定面时按 [formal-methods.md](references/formal-methods.md) 与[变更验证](../implement/references/validation.md#gate-命令清单)运行对应形式化检查；未接入的门禁报 `NOT_RUN`。详细规则见 [seam-wiring.md](../truth-mode/references/seam-wiring.md)。
 
 ## Template
 

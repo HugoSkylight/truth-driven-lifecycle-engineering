@@ -10,9 +10,8 @@
 复盘涉及跨 Harness 派发、跨宿主会话排查、长会话或周期体检时，先跑轻量只读索引（均不写入状态，不把全量原文灌进上下文）：
 
 ```sh
-# 1. 跨宿主对等调用遥测与外部先验新鲜度（~/.config/tdle/，可用 TDLE_CONFIG_DIR 覆盖）
-<ssotctl> peer stats --days 14 [--repo-only] [--dimension <dim>] --json
-<ssotctl> peer priors show --json
+# 1. 跨宿主实时健康与当前生效模型快照（零源码外送）
+<ssotctl> peer probe --json
 
 # 2. 跨 Harness 原生会话索引（默认锁当前仓库 + 最近 7 天 + 按异常分排序）
 <ssotctl> retro sessions [--days 7] [--harness claude,codex,omp,antigravity] [--extra-dir <label>=<dir>] [--all-repos] [--sort anomaly|recent] [--limit 20] --json
@@ -23,26 +22,18 @@
 - **先榜单、后定向深挖**：索引只提取路径指针与机械摩擦信号（`tool_errors`、`aborted_turns`、`max_no_edit_streak`，以及 `exploration_thrash` / `zero_edit_long_run` / `high_tool_errors` / `turn_aborted` 标签），不输出对话正文。按榜单挑出最异常的 1–2 条会话后再定向读取对应片段。
 - **可扩展与诚实跳过**：通过 `--extra-dir label=/path` 支持未来任意输出 JSONL 的新宿主；对非 JSONL 存储（如 SQLite）如实写入 `skipped_sources`，不静默伪称已扫描。
 
-关注五项实证指标：
-- **`failed_runs` 与 `error_kinds`**：连续超时、命令失败或 `read_only_violation` 指向传输/沙箱/提示词配置缺陷，而非模型能力不足。
-- **`first_try_passes / feedback_runs`**：带反馈样本里的一次通过率，区分“未填反馈”与“真实未一次通过”。
-- **`avg_friction` 与 `high_friction_runs`**：用户摩擦度是比纯 CI 通过更早的退化信号；`avg_friction >= 0.8` 或近期连续出现 `friction = 2` 时，优先定位造成返工的指令/路由原因。
-- **`priors.stale`**：外部先验超过 TTL 时标注待刷新，不阻塞复盘。
+关注核心实证信号：
+- **传输/环境缺陷**：连续 `timeout`、`auth`、`config_error` 或只读越界告警指向传输/沙箱/提示词配置缺陷，而非模型能力不足。
+- **用户摩擦度**：比纯 CI 通过更早的退化信号；近期连续出现 `friction = 2` 时，优先定位造成返工的指令或切片原因。
 - **探索空转信号**：会话中连续 3+ 轮只读检索却未落盘锚点、或反复重读同文件却无新结论，视为 Harness 导航或任务切片缺口（对照 [`worker.md`](../../truth-mode/worker.md) 有界探索纪律）。
 
-### User Friction 判定标尺（与 `<ssotctl> peer feedback` 对齐）
+### User Friction 判定标尺
 
 | 分值 | 含义 | 典型证据 |
 | :--- | :--- | :--- |
 | `0` | **顺畅** | 一次采纳或仅例行确认，无方向性纠偏 |
 | `1` | **小修** | 出现 1–2 次局部纠正、补充遗漏条件或小范围重跑 |
 | `2` | **返工 / 重来** | 偏离需求或架构边界、长时间探索空转、破坏只读/护栏约束，需推翻重做 |
-
-若本轮复盘中存在已产出明确结果、尚未回写反馈的对端调用，在报告末尾生成**待用户确认执行的回写命令**（不自动执行写操作）：
-
-```sh
-<ssotctl> peer feedback --peer <id> --dimension <dim> --passed-first-try=<true|false> --friction <0|1|2>
-```
 
 ---
 

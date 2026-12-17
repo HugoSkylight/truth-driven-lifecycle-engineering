@@ -4,7 +4,7 @@
 
 1. 先读 Issue 评论里的中断交接快照（[progress](../../ship-workflow/references/progress.md)）、关联 MR 与分支，或用户给出的仓库外快照路径。
 2. 没有快照时只读当前工作区对应的宿主会话记录，不跨工作区扫描其它项目的私有会话。
-3. 按 [implement](../../implement/SKILL.md) 实时重读 Git、Issue、MR 与 `<ssotctl> plan frontier`。不从快照或前一代理的自述推定远端状态。
+3. 按 [implement](../../implement/SKILL.md) 实时重读 Git ancestry、Issue、MR/PR 与 Parent Plan DAG 前沿。不从快照或前一代理的自述推定远端状态。
 4. 重建运行状态，包括分支与 worktree、已落地内容、待办项、已做的决定。人类裁决以原话与出处为准，代理摘要不是原始裁决。
 5. 对比已完成与待完成，点名恢复点。不重跑前一轮的复现，不重做已完成的工作，只复核影响剩余工作的结论。
 6. 读快照链接的材料，包括用户要求保留的问题或清单。

@@ -22,9 +22,8 @@ const (
 var Version = "dev"
 
 type Options struct {
-	Repo    string
-	Against string
-	JSON    bool
+	Repo string
+	JSON bool
 }
 
 var Opts Options
@@ -48,48 +47,14 @@ func (e *ExitCodeError) Unwrap() error {
 
 var RootCmd = &cobra.Command{
 	Use:           "ssotctl",
-	Short:         "TDLE SSOT structural verification CLI",
+	Short:         "TDLE local Agent runtime CLI (init, peer, retro, setup)",
 	SilenceUsage:  true,
 	SilenceErrors: true,
 }
 
-var VerifyCmd = &cobra.Command{
-	Use:   "verify",
-	Short: "Run SSOT layer structural verifiers",
-}
-
 func init() {
 	RootCmd.PersistentFlags().StringVar(&Opts.Repo, "repo", "", "Repository root path (defaults to git top-level, fallback cwd)")
-	RootCmd.PersistentFlags().StringVar(&Opts.Against, "against", "", "Git base revision for incremental checks")
 	RootCmd.PersistentFlags().BoolVar(&Opts.JSON, "json", false, "Emit a single ssotctl/v1 JSON report on stdout")
-	RootCmd.AddCommand(VerifyCmd)
-}
-
-func EmitVerify(cmd *cobra.Command, commandName, passMsg, failHeader string, violations []report.Violation) error {
-	if Opts.JSON {
-		rep := report.New(commandName)
-		rep.OK = len(violations) == 0
-		if violations != nil {
-			rep.Violations = violations
-		}
-		if err := rep.WriteJSON(cmd.OutOrStdout()); err != nil {
-			return &ExitCodeError{Code: ExitError, Err: err}
-		}
-		if !rep.OK {
-			return &ExitCodeError{Code: ExitViolations, Rendered: true}
-		}
-		return nil
-	}
-
-	if len(violations) == 0 {
-		fmt.Fprintln(cmd.OutOrStdout(), passMsg)
-		return nil
-	}
-	fmt.Fprintln(cmd.ErrOrStderr(), failHeader)
-	for _, v := range violations {
-		fmt.Fprintf(cmd.ErrOrStderr(), "  - %s\n", v.Msg)
-	}
-	return &ExitCodeError{Code: ExitViolations, Rendered: true}
 }
 
 func resetFlagSet(fs *pflag.FlagSet) {

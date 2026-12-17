@@ -21,7 +21,7 @@
 
 - 适用：单 Unit 免拆任务，或物理写面（`Write surface`）互不重叠、各自完整的同波次 Unit。
 - 分支与合入：各 Unit 在隔离 worktree 从最新消费仓默认分支开发，开 MR 前同步最新消费仓默认分支并按 [submit Pre-MR Check 第 9 条](submit.md#pre-mr-check)条件式复验受影响最小门禁。
-- 完成判据：MR 合入消费仓默认分支且 merge commit 可从消费仓默认分支的 Git commit ancestry 到达时，`<ssotctl> plan frontier` 判定该 Unit 为 `done`。
+- 完成判据：MR 合入消费仓默认分支且 merge commit 可从消费仓默认分支的 Git commit ancestry 到达时，该 Unit 才判定为 `done`。
 
 ### Single-Unit Direct Fast-Track（单 Unit 直通快车道）
 
@@ -32,7 +32,7 @@
   4. 取得当前用户对「混合 `docs/contracts/<module>/<slug>-contract.md` + 代码 `Write surface`」的明确授权（遵循 [interaction gates](interaction-gates.md)）；
   5. SSOT 路径增删仍按 [SSOT MR](submit.md#ssot-mr改动-l1l4-设计文档) 的「一次审得完」规模拆分（仅控制单次审阅规模，不禁止混合代码写面）。
 - **单轮双闭环（免拆双 MR，同质防弱化）**：在同一分支内先落契约与 Red-first 测试、再写实现，直接开 1 张 Direct MR：
-  1. **机械就绪闭环**：实施收口必须对认领契约执行 `<ssotctl> readiness --verify-implementation`；同时 `make contract-check AGAINST=<base>` 对混合 `docs/contracts/` + 代码交付禁用新增/改写账本行的 `inherited_debt` 设计态豁免、校验新契约或新增 `classDiagram` 生产类型与存储实现来源，并机械拦截删除基线契约、`<<seam>>`、检查 ID、不变量条目或清空 `PBT Hold` 的行为；
+  1. **机械就绪闭环**：若项目已接入 Tier 3 `ssot-lint`（或等价 `make contract-check`），实施收口对认领契约执行 `ssot-lint readiness --verify-implementation` 与 `make contract-check AGAINST=<base>`（对混合 `docs/contracts/` + 代码交付禁用新增/改写账本行的 `inherited_debt` 设计态豁免、校验新契约或新增 `classDiagram` 生产类型与存储实现来源，并机械拦截删除基线契约、`<<seam>>`、检查 ID、不变量条目或清空 `PBT Hold` 的行为）；未接入时在独立评审与测试实跑中逐项核验；
   2. **独立评审防弱化闭环**：单轮独立 [`code-review`](../../code-review/SKILL.md) 在 diff 含 `docs/contracts/` 时必须逐行比对 `<base>` 与 `HEAD` 的契约语义，确认未弱化既有不变量、`<<seam>>` 签名、`FT Reject` 或 `PBT Hold`；
   3. **SSOT 审阅要素**：MR 正文同时附 [submit](submit.md#ssot-mr改动-l1l4-设计文档) 要求的变更图与合并前核对。
 
@@ -65,5 +65,5 @@ Unit `done` 与 `CARRIER delivered` 都按 commit ancestry 判定，不得改写
 ## Landing（merge-ready 停步 vs 显式授权合入）
 
 - **merge-ready 停步（默认）**：按 [babysit](../../engineering-playbooks/playbooks/babysit.md) 将 MR 推进至 merge-ready（pipeline 成功、必需审批通过、`detailed_merge_status` 可合入、无未决 `blocker/should` 评审项）后立即停止，交由人工确认合并。
-- **显式授权合入（[ship-workflow](../SKILL.md)）**：进入消费仓默认分支的直推 MR 与根 MR，每次 merge 都须取得当前用户针对具体 MR、target branch 与 verified head SHA 的明确授权；当用户已明确授权本 Plan 向非消费仓默认分支 `Target` 栈式推进时，树内达标的 Unit MR 合入解析后的非消费仓默认分支 `Target` 按 [interaction gates](interaction-gates.md) 复用该授权。提交 merge 前回读并核对当前 target、head、审批、pipeline 和随 merge 关票或删除分支的副作用，证据变化则按 [interaction gates](interaction-gates.md) 重新核对授权。使用 `glab mr merge <iid> --sha <verified-head> --auto-merge=false`，中间 MR 禁用 squash。树内自叶向根合入，子 Unit 先入父分支，Unit 入集成分支，最后根 MR 入消费仓默认分支；兄弟 MR 互不阻塞。每次合入后实时回读 target ancestry 并重跑 `<ssotctl> plan frontier`。
+- **显式授权合入（[ship-workflow](../SKILL.md)）**：进入消费仓默认分支的直推 MR 与根 MR，每次 merge 都须取得当前用户针对具体 MR、target branch 与 verified head SHA 的明确授权；当用户已明确授权本 Plan 向非消费仓默认分支 `Target` 栈式推进时，树内达标的 Unit MR 合入解析后的非消费仓默认分支 `Target` 按 [interaction gates](interaction-gates.md) 复用该授权。提交 merge 前回读并核对当前 target、head、审批、pipeline 和随 merge 关票或删除分支的副作用，证据变化则按 [interaction gates](interaction-gates.md) 重新核对授权。使用 `glab mr merge <iid> --sha <verified-head> --auto-merge=false`，中间 MR 禁用 squash。树内自叶向根合入，子 Unit 先入父分支，Unit 入集成分支，最后根 MR 入消费仓默认分支；兄弟 MR 互不阻塞。每次合入后实时回读 target ancestry（`git merge-base --is-ancestor`）并对照 Parent Plan DAG 刷新可执行前沿。
 - GitLab 必需审批、pipeline 与 merge 检查对每个 Unit MR 与根 MR 原样生效：项目未强制 pipeline 成功时也要求当前 head pipeline 成功，不修改审批规则、不跳过 pipeline、不以本地结果代替。

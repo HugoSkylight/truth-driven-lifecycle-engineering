@@ -65,10 +65,10 @@ description: 按 SPIDR 把 Mission、Outcome 与 User Journey 切成 L2 User Sto
 - 每个 Story 满足 SPIDR 与 3C/INVEST，至少有可判定 AC，引用真实 `OC-NNNN` 与 `UJ-NN`/`UJ-NN.DXX`，且不引用其他 `US-NNNN`。
 - 不把实施计划、优先级、Issue/MR 状态或测试结果写入 L2。
 - 验证范围按[变更验证](../implement/references/validation.md)的任务类型与改动面选择。本层设计修订只要求 Story 结构、SPIDR/3C/INVEST 语义与受影响下游结构闭环；未改生产代码时不运行行为、现场或变异测试。
-- 机械结构验证：`<ssotctl> verify story`（或 `make story-check`），并按[变更验证](../implement/references/validation.md#gate-命令清单)运行文档治理门禁（未接入时报 `NOT_RUN`）。断言覆盖 Story 文件名/H1/三节必选结构（拒绝四节旧结构与 `Must / Never` 护栏节）、每份 Story 只声明一条
+- 结构核对：优先运行仓库自有文档治理检查（未接入时报 `NOT_RUN`），并核对 Story 文件名/H1/三节必选结构（拒绝四节旧结构与 `Must / Never` 护栏节）、每份 Story 只声明一条
   `切分类型 | 锚点` 行、`Rule` 锚定的 `UJ-NN.DXX` 必须在 `## 3. C3 Confirmation` 中被引用、
   SPIDR `Path`/`Rule` 闭环与 `UJ-NN.DXX` 全覆盖、平级 `US` 防环禁互指、Outcome/AC 映射闭合，
-  以及禁止 L3 路径与代码行号。
+  以及禁止 L3 路径与代码行号；无需在 CI 强绑插件校验二进制。
 - 语义自检：按 SPIDR 与 3C/INVEST 检验端到端主干与决策点旁路 Story AC；拒绝按水平步骤横切或为满足实现便利篡改业务规则。
 - 单规则结构：每条 AC 只有一个触发；系统响应的多个要素同时成立，不按条件分叉；出现第二个触发或分支结局必须拆 AC。
 - 重复与归属：同一业务规则只出现在一个 owner AC；发现跨 Story 重复时先合并或删除复述，再继续拆分；跨 AC 不变量由涉及它的 `AC-XX` 前置条件各自表达，不再另设护栏。

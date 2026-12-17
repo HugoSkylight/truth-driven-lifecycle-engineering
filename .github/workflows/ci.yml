@@ -23,12 +23,19 @@ jobs:
           ast-grep --version
       - name: Check formatting
         run: test -z "$(gofmt -l .)"
-      - name: Vet
+      - name: Vet (ssotctl)
         run: go vet ./...
-      - name: Test
+      - name: Test (ssotctl)
         run: go test -count=1 ./...
+      - name: Vet & Test (tools/ssot-lint)
+        run: |
+          cd tools/ssot-lint
+          go vet ./...
+          go test -count=1 ./...
       - name: Cross-platform build smoke
-        run: ./cli/build.sh --version ci-smoke --out /tmp/ssotctl-smoke
+        run: |
+          ./cli/build.sh --version ci-smoke --out /tmp/ssotctl-smoke
+          ./tools/ssot-lint/build.sh --version ci-smoke --out /tmp/ssot-lint-smoke
 
   node-and-contracts:
     name: Contracts, Launcher & Python Tests

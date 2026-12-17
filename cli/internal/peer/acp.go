@@ -11,11 +11,13 @@ import (
 	"os/exec"
 	"strings"
 	"sync"
+	"time"
 )
 
 const (
-	MaxACPOutputBytes = 4 * 1024 * 1024
-	MaxACPLineBytes   = 2 * 1024 * 1024
+	MaxACPOutputBytes      = 4 * 1024 * 1024
+	MaxACPLineBytes        = 2 * 1024 * 1024
+	MaxAvailableModelChips = 10
 )
 
 type ACPCallRequest struct {
@@ -27,14 +29,38 @@ type ACPCallRequest struct {
 	Model   string
 	Effort  string
 	Resume  string
+	Stream  io.Writer
 }
 
 type ACPCallResult struct {
 	Answer            string   `json:"answer"`
 	SessionID         string   `json:"session_id,omitempty"`
+	CurrentModel      string   `json:"current_model,omitempty"`
 	StopReason        string   `json:"stop_reason,omitempty"`
 	DeniedPermissions []string `json:"denied_permissions,omitempty"`
 	StderrTail        string   `json:"stderr_tail,omitempty"`
+}
+
+type ACPSessionMeta struct {
+	SessionID             string
+	CurrentModel          string
+	CurrentEffort         string
+	CurrentMode           string
+	AvailableModelsCount  int
+	AvailableModelsSample []string
+	ModelConfigID         string
+	EffortConfigID        string
+}
+
+type ACPProbeResult struct {
+	AgentName             string   `json:"agent_name,omitempty"`
+	AgentVersion          string   `json:"agent_version,omitempty"`
+	CurrentModel          string   `json:"current_model,omitempty"`
+	CurrentEffort         string   `json:"current_effort,omitempty"`
+	CurrentMode           string   `json:"current_mode,omitempty"`
+	AvailableModelsCount  int      `json:"available_models_count,omitempty"`
+	AvailableModelsSample []string `json:"available_models_sample,omitempty"`
+	StderrTail            string   `json:"stderr_tail,omitempty"`
 }
 
 var readOnlyACPKinds = map[string]struct{}{
@@ -75,6 +101,19 @@ type rpcEnvelope struct {
 type rpcError struct {
 	Code    int    `json:"code"`
 	Message string `json:"message"`
+	Data    any    `json:"data,omitempty"`
+}
+
+func (e *rpcError) String() string {
+	if e == nil {
+		return ""
+	}
+	if e.Data != nil {
+		if s, ok := e.Data.(string); ok && strings.TrimSpace(s) != "" {
+			return fmt.Sprintf("(%d) %s: %s", e.Code, e.Message, strings.TrimSpace(s))
+		}
+	}
+	return fmt.Sprintf("(%d) %s", e.Code, e.Message)
 }
 
 type limitedBuffer struct {
@@ -108,77 +147,349 @@ func (l *limitedBuffer) Tail(n int) string {
 	return s
 }
 
-// RunACP executes a single turn against an ACP v1 stdio server with strict
-// read-only permission enforcement and bounded buffers.
-func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
-	if strings.TrimSpace(req.Command) == "" {
-		return ACPCallResult{}, errors.New("acp command is empty")
+func parseACPSessionMeta(raw json.RawMessage) ACPSessionMeta {
+	var meta ACPSessionMeta
+	if len(raw) == 0 {
+		return meta
 	}
-	cmd := exec.CommandContext(ctx, req.Command, req.Args...)
-	if req.Cwd != "" {
-		cmd.Dir = req.Cwd
+	var payload struct {
+		SessionID     string `json:"sessionId"`
+		ConfigOptions []struct {
+			ID           string `json:"id"`
+			Category     string `json:"category"`
+			CurrentValue string `json:"currentValue"`
+			Options      []struct {
+				Value string `json:"value"`
+				ID    string `json:"id"`
+				Name  string `json:"name"`
+			} `json:"options"`
+		} `json:"configOptions"`
+		Models *struct {
+			CurrentModelID  string            `json:"currentModelId"`
+			AvailableModels []json.RawMessage `json:"availableModels"`
+		} `json:"models"`
+		Modes *struct {
+			CurrentModeID string `json:"currentModeId"`
+		} `json:"modes"`
+	}
+	if err := json.Unmarshal(raw, &payload); err != nil {
+		return meta
+	}
+	meta.SessionID = payload.SessionID
+
+	for _, opt := range payload.ConfigOptions {
+		cat := strings.ToLower(strings.TrimSpace(opt.Category))
+		id := strings.ToLower(strings.TrimSpace(opt.ID))
+		switch {
+		case cat == "model" || id == "model":
+			meta.ModelConfigID = opt.ID
+			if strings.TrimSpace(opt.CurrentValue) != "" {
+				meta.CurrentModel = strings.TrimSpace(opt.CurrentValue)
+			}
+			meta.AvailableModelsCount = len(opt.Options)
+			for i, o := range opt.Options {
+				if i >= MaxAvailableModelChips {
+					break
+				}
+				val := firstNonEmpty(o.Value, o.ID, o.Name)
+				if val != "" {
+					meta.AvailableModelsSample = append(meta.AvailableModelsSample, val)
+				}
+			}
+		case cat == "thought_level" || id == "thinking" || id == "effort":
+			meta.EffortConfigID = opt.ID
+			if strings.TrimSpace(opt.CurrentValue) != "" {
+				meta.CurrentEffort = strings.TrimSpace(opt.CurrentValue)
+			}
+		case cat == "mode" || id == "mode":
+			if strings.TrimSpace(opt.CurrentValue) != "" {
+				meta.CurrentMode = strings.TrimSpace(opt.CurrentValue)
+			}
+		}
+	}
+
+	if payload.Models != nil {
+		if meta.CurrentModel == "" && strings.TrimSpace(payload.Models.CurrentModelID) != "" {
+			meta.CurrentModel = strings.TrimSpace(payload.Models.CurrentModelID)
+		}
+		if meta.AvailableModelsCount == 0 && len(payload.Models.AvailableModels) > 0 {
+			meta.AvailableModelsCount = len(payload.Models.AvailableModels)
+			for i, item := range payload.Models.AvailableModels {
+				if i >= MaxAvailableModelChips {
+					break
+				}
+				var str string
+				if err := json.Unmarshal(item, &str); err == nil && strings.TrimSpace(str) != "" {
+					meta.AvailableModelsSample = append(meta.AvailableModelsSample, strings.TrimSpace(str))
+					continue
+				}
+				var obj struct {
+					ModelID string `json:"modelId"`
+					ID      string `json:"id"`
+					Name    string `json:"name"`
+				}
+				if err := json.Unmarshal(item, &obj); err == nil {
+					if val := firstNonEmpty(obj.ModelID, obj.ID, obj.Name); val != "" {
+						meta.AvailableModelsSample = append(meta.AvailableModelsSample, val)
+					}
+				}
+			}
+		}
+	}
+
+	if payload.Modes != nil && meta.CurrentMode == "" {
+		meta.CurrentMode = strings.TrimSpace(payload.Modes.CurrentModeID)
+	}
+	return meta
+}
+
+func firstNonEmpty(vals ...string) string {
+	for _, v := range vals {
+		if s := strings.TrimSpace(v); s != "" {
+			return s
+		}
+	}
+	return ""
+}
+
+type acpLineItem struct {
+	line []byte
+	err  error
+}
+
+type acpConn struct {
+	cmd       *exec.Cmd
+	stdin     io.WriteCloser
+	stdout    io.ReadCloser
+	stderrBuf *limitedBuffer
+	lines     chan acpLineItem
+	writeMu   sync.Mutex
+	nextID    int
+}
+
+func startACPConn(ctx context.Context, command string, args []string, cwd string) (*acpConn, error) {
+	if strings.TrimSpace(command) == "" {
+		return nil, errors.New("acp command is empty")
+	}
+	cmd := exec.CommandContext(ctx, command, args...)
+	prepareProcessGroup(cmd)
+	if cwd != "" {
+		cmd.Dir = cwd
 	}
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
-		return ACPCallResult{}, fmt.Errorf("acp stdin pipe: %w", err)
+		return nil, fmt.Errorf("acp stdin pipe: %w", err)
 	}
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
-		return ACPCallResult{}, fmt.Errorf("acp stdout pipe: %w", err)
+		return nil, fmt.Errorf("acp stdout pipe: %w", err)
 	}
 	stderrBuf := &limitedBuffer{max: 64 * 1024}
 	cmd.Stderr = stderrBuf
 
 	if err := cmd.Start(); err != nil {
-		return ACPCallResult{}, fmt.Errorf("start acp process %s: %w", req.Command, err)
+		return nil, fmt.Errorf("start acp process %s: %w", command, err)
 	}
-	defer func() {
-		_ = stdin.Close()
-		if cmd.Process != nil {
-			_ = cmd.Process.Kill()
-		}
-		_ = cmd.Wait()
-	}()
 
-	type lineItem struct {
-		line []byte
-		err  error
-	}
-	lines := make(chan lineItem, 64)
+	lines := make(chan acpLineItem, 64)
 	go func() {
 		defer close(lines)
 		sc := bufio.NewScanner(stdout)
 		sc.Buffer(make([]byte, 0, 16*1024), MaxACPLineBytes)
 		for sc.Scan() {
 			cp := append([]byte(nil), sc.Bytes()...)
-			lines <- lineItem{line: cp}
+			lines <- acpLineItem{line: cp}
 		}
 		if err := sc.Err(); err != nil {
-			lines <- lineItem{err: err}
+			lines <- acpLineItem{err: err}
 		}
 	}()
 
-	var writeMu sync.Mutex
-	sendMsg := func(payload map[string]any) error {
-		payload["jsonrpc"] = "2.0"
-		raw, err := json.Marshal(payload)
-		if err != nil {
-			return err
+	return &acpConn{
+		cmd:       cmd,
+		stdin:     stdin,
+		stdout:    stdout,
+		stderrBuf: stderrBuf,
+		lines:     lines,
+	}, nil
+}
+
+func (c *acpConn) Close() {
+	if c.stdin != nil {
+		_ = c.stdin.Close()
+	}
+	killProcessTree(c.cmd)
+	if c.stdout != nil {
+		_ = c.stdout.Close()
+	}
+	if c.cmd != nil {
+		done := make(chan struct{})
+		go func() {
+			_ = c.cmd.Wait()
+			close(done)
+		}()
+		select {
+		case <-done:
+		case <-time.After(2 * time.Second):
 		}
-		raw = append(raw, '\n')
-		writeMu.Lock()
-		defer writeMu.Unlock()
-		_, err = stdin.Write(raw)
+	}
+}
+
+func (c *acpConn) sendMsg(payload map[string]any) error {
+	payload["jsonrpc"] = "2.0"
+	raw, err := json.Marshal(payload)
+	if err != nil {
 		return err
 	}
+	raw = append(raw, '\n')
+	c.writeMu.Lock()
+	defer c.writeMu.Unlock()
+	_, err = c.stdin.Write(raw)
+	return err
+}
+
+func (c *acpConn) callRPC(ctx context.Context, method string, params map[string]any, onServerMsg func(rpcEnvelope) error) (json.RawMessage, error) {
+	c.nextID++
+	wantID := fmt.Sprintf("%d", c.nextID)
+	if err := c.sendMsg(map[string]any{
+		"id":     c.nextID,
+		"method": method,
+		"params": params,
+	}); err != nil {
+		return nil, fmt.Errorf("acp send %s: %w", method, err)
+	}
+	for {
+		select {
+		case <-ctx.Done():
+			return nil, fmt.Errorf("acp %s timed out or cancelled: %w", method, ctx.Err())
+		case item, ok := <-c.lines:
+			if !ok {
+				tail := c.stderrBuf.Tail(400)
+				if tail != "" {
+					return nil, fmt.Errorf("acp server exited during %s: %s", method, tail)
+				}
+				return nil, fmt.Errorf("acp server closed stdout during %s", method)
+			}
+			if item.err != nil {
+				if errors.Is(item.err, io.EOF) {
+					return nil, fmt.Errorf("acp EOF during %s", method)
+				}
+				return nil, fmt.Errorf("acp read error during %s: %w", method, item.err)
+			}
+			var env rpcEnvelope
+			if err := json.Unmarshal(item.line, &env); err != nil {
+				continue
+			}
+			if env.Method == "" && strings.TrimSpace(string(env.ID)) == wantID {
+				if env.Error != nil {
+					return nil, fmt.Errorf("acp %s error %s", method, env.Error.String())
+				}
+				return env.Result, nil
+			}
+			if onServerMsg != nil {
+				if err := onServerMsg(env); err != nil {
+					return nil, err
+				}
+			}
+		}
+	}
+}
+
+func (c *acpConn) initialize(ctx context.Context, onServerMsg func(rpcEnvelope) error) (json.RawMessage, error) {
+	return c.callRPC(ctx, "initialize", map[string]any{
+		"protocolVersion": 1,
+		"clientCapabilities": map[string]any{
+			"fs":       map[string]any{"readTextFile": false, "writeTextFile": false},
+			"terminal": false,
+		},
+		"clientInfo": map[string]any{
+			"name":    "ssotctl-peer",
+			"version": "1",
+		},
+	}, onServerMsg)
+}
+
+// ProbeACP performs a zero-prompt ACP handshake (initialize + session/new) to
+// verify reachability and discover the peer's currently active model/effort.
+func ProbeACP(ctx context.Context, command string, args []string, cwd string) (ACPProbeResult, error) {
+	conn, err := startACPConn(ctx, command, args, cwd)
+	if err != nil {
+		return ACPProbeResult{}, err
+	}
+	defer conn.Close()
+
+	rejectServerReq := func(env rpcEnvelope) error {
+		if env.Method != "" && len(env.ID) > 0 {
+			var rawID any
+			_ = json.Unmarshal(env.ID, &rawID)
+			return conn.sendMsg(map[string]any{
+				"id":    rawID,
+				"error": map[string]any{"code": -32601, "message": "method not supported during probe"},
+			})
+		}
+		return nil
+	}
+
+	initRaw, err := conn.initialize(ctx, rejectServerReq)
+	if err != nil {
+		return ACPProbeResult{StderrTail: conn.stderrBuf.Tail(400)}, err
+	}
+	var initRes struct {
+		AgentInfo struct {
+			Name    string `json:"name"`
+			Version string `json:"version"`
+		} `json:"agentInfo"`
+	}
+	_ = json.Unmarshal(initRaw, &initRes)
+
+	newRaw, err := conn.callRPC(ctx, "session/new", map[string]any{
+		"cwd":        cwd,
+		"mcpServers": []any{},
+	}, rejectServerReq)
+	if err != nil {
+		return ACPProbeResult{
+			AgentName:    initRes.AgentInfo.Name,
+			AgentVersion: initRes.AgentInfo.Version,
+			StderrTail:   conn.stderrBuf.Tail(400),
+		}, err
+	}
+	meta := parseACPSessionMeta(newRaw)
+	return ACPProbeResult{
+		AgentName:             initRes.AgentInfo.Name,
+		AgentVersion:          initRes.AgentInfo.Version,
+		CurrentModel:          meta.CurrentModel,
+		CurrentEffort:         meta.CurrentEffort,
+		CurrentMode:           meta.CurrentMode,
+		AvailableModelsCount:  meta.AvailableModelsCount,
+		AvailableModelsSample: meta.AvailableModelsSample,
+		StderrTail:            conn.stderrBuf.Tail(400),
+	}, nil
+}
+
+// RunACP executes a single turn against an ACP v1 stdio server with strict
+// read-only permission enforcement, optional streaming progress, and bounded buffers.
+func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
+	conn, err := startACPConn(ctx, req.Command, req.Args, req.Cwd)
+	if err != nil {
+		return ACPCallResult{}, err
+	}
+	defer conn.Close()
 
 	var (
-		nextID            int
 		parts             = []string{""}
 		totalBytes        int
 		muteUpdates       bool
 		deniedPermissions []string
 	)
+
+	collectAnswer := func() string {
+		for i := len(parts) - 1; i >= 0; i-- {
+			if trimmed := strings.TrimSpace(parts[i]); trimmed != "" {
+				return trimmed
+			}
+		}
+		return ""
+	}
 
 	handleServerMsg := func(env rpcEnvelope) error {
 		switch env.Method {
@@ -189,6 +500,8 @@ func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
 			var p struct {
 				Update struct {
 					SessionUpdate string `json:"sessionUpdate"`
+					Title         string `json:"title"`
+					Kind          string `json:"kind"`
 					Content       struct {
 						Type string `json:"type"`
 						Text string `json:"text"`
@@ -207,9 +520,16 @@ func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
 					}
 					parts[len(parts)-1] += chunk
 					totalBytes += len(chunk)
+					if req.Stream != nil && chunk != "" {
+						_, _ = io.WriteString(req.Stream, chunk)
+					}
 				}
 			case "tool_call":
 				parts = append(parts, "")
+				if req.Stream != nil {
+					label := firstNonEmpty(p.Update.Title, p.Update.Kind, "tool_call")
+					_, _ = fmt.Fprintf(req.Stream, "\n[acp tool: %s]\n", label)
+				}
 			}
 		case "session/request_permission":
 			var p struct {
@@ -245,7 +565,11 @@ func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
 					outcome = map[string]any{"outcome": "cancelled"}
 				}
 			} else {
-				deniedPermissions = append(deniedPermissions, strings.TrimSpace(p.ToolCall.Kind+": "+p.ToolCall.Title))
+				denied := strings.TrimSpace(p.ToolCall.Kind + ": " + p.ToolCall.Title)
+				deniedPermissions = append(deniedPermissions, denied)
+				if req.Stream != nil {
+					_, _ = fmt.Fprintf(req.Stream, "\n[acp denied read-only: %s]\n", denied)
+				}
 				chosen := ""
 				for _, wantKind := range []string{"reject_once", "reject_always"} {
 					for _, o := range p.Options {
@@ -266,7 +590,7 @@ func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
 			}
 			var rawID any
 			_ = json.Unmarshal(env.ID, &rawID)
-			return sendMsg(map[string]any{
+			return conn.sendMsg(map[string]any{
 				"id":     rawID,
 				"result": map[string]any{"outcome": outcome},
 			})
@@ -274,7 +598,7 @@ func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
 			if env.Method != "" && len(env.ID) > 0 {
 				var rawID any
 				_ = json.Unmarshal(env.ID, &rawID)
-				return sendMsg(map[string]any{
+				return conn.sendMsg(map[string]any{
 					"id":    rawID,
 					"error": map[string]any{"code": -32601, "message": "method not supported by ssotctl ACP client"},
 				})
@@ -283,64 +607,9 @@ func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
 		return nil
 	}
 
-	callRPC := func(method string, params map[string]any) (json.RawMessage, error) {
-		nextID++
-		wantID := fmt.Sprintf("%d", nextID)
-		if err := sendMsg(map[string]any{
-			"id":     nextID,
-			"method": method,
-			"params": params,
-		}); err != nil {
-			return nil, fmt.Errorf("acp send %s: %w", method, err)
-		}
-		for {
-			select {
-			case <-ctx.Done():
-				return nil, fmt.Errorf("acp %s timed out or cancelled: %w", method, ctx.Err())
-			case item, ok := <-lines:
-				if !ok {
-					tail := stderrBuf.Tail(400)
-					if tail != "" {
-						return nil, fmt.Errorf("acp server exited during %s: %s", method, tail)
-					}
-					return nil, fmt.Errorf("acp server closed stdout during %s", method)
-				}
-				if item.err != nil {
-					if errors.Is(item.err, io.EOF) {
-						return nil, fmt.Errorf("acp EOF during %s", method)
-					}
-					return nil, fmt.Errorf("acp read error during %s: %w", method, item.err)
-				}
-				var env rpcEnvelope
-				if err := json.Unmarshal(item.line, &env); err != nil {
-					continue
-				}
-				if env.Method == "" && strings.TrimSpace(string(env.ID)) == wantID {
-					if env.Error != nil {
-						return nil, fmt.Errorf("acp %s error (%d): %s", method, env.Error.Code, env.Error.Message)
-					}
-					return env.Result, nil
-				}
-				if err := handleServerMsg(env); err != nil {
-					return nil, err
-				}
-			}
-		}
-	}
-
-	initResRaw, err := callRPC("initialize", map[string]any{
-		"protocolVersion": 1,
-		"clientCapabilities": map[string]any{
-			"fs":       map[string]any{"readTextFile": false, "writeTextFile": false},
-			"terminal": false,
-		},
-		"clientInfo": map[string]any{
-			"name":    "ssotctl-peer",
-			"version": "1",
-		},
-	})
+	initResRaw, err := conn.initialize(ctx, handleServerMsg)
 	if err != nil {
-		return ACPCallResult{StderrTail: stderrBuf.Tail(400)}, err
+		return ACPCallResult{StderrTail: conn.stderrBuf.Tail(400)}, err
 	}
 
 	var initRes struct {
@@ -358,16 +627,17 @@ func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
 		"mcpServers": []any{},
 	}
 	var sessionID string
+	var meta ACPSessionMeta
 	if req.Resume != "" {
 		switch {
 		case initRes.AgentCapabilities.SessionCapabilities.Resume != nil:
-			if _, err := callRPC("session/resume", map[string]any{"cwd": req.Cwd, "mcpServers": []any{}, "sessionId": req.Resume}); err != nil {
-				return ACPCallResult{StderrTail: stderrBuf.Tail(400)}, err
+			if _, err := conn.callRPC(ctx, "session/resume", map[string]any{"cwd": req.Cwd, "mcpServers": []any{}, "sessionId": req.Resume}, handleServerMsg); err != nil {
+				return ACPCallResult{StderrTail: conn.stderrBuf.Tail(400)}, err
 			}
 		case initRes.AgentCapabilities.LoadSession:
 			muteUpdates = true
-			if _, err := callRPC("session/load", map[string]any{"cwd": req.Cwd, "mcpServers": []any{}, "sessionId": req.Resume}); err != nil {
-				return ACPCallResult{StderrTail: stderrBuf.Tail(400)}, err
+			if _, err := conn.callRPC(ctx, "session/load", map[string]any{"cwd": req.Cwd, "mcpServers": []any{}, "sessionId": req.Resume}, handleServerMsg); err != nil {
+				return ACPCallResult{StderrTail: conn.stderrBuf.Tail(400)}, err
 			}
 			muteUpdates = false
 			parts = []string{""}
@@ -376,32 +646,47 @@ func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
 		}
 		sessionID = req.Resume
 	} else {
-		newRaw, err := callRPC("session/new", where)
+		newRaw, err := conn.callRPC(ctx, "session/new", where, handleServerMsg)
 		if err != nil {
-			return ACPCallResult{StderrTail: stderrBuf.Tail(400)}, err
+			return ACPCallResult{StderrTail: conn.stderrBuf.Tail(400)}, err
 		}
-		var newRes struct {
-			SessionID string `json:"sessionId"`
-		}
-		_ = json.Unmarshal(newRaw, &newRes)
-		sessionID = newRes.SessionID
+		meta = parseACPSessionMeta(newRaw)
+		sessionID = meta.SessionID
 	}
 
 	if req.Model != "" {
-		_, _ = callRPC("session/set_model", map[string]any{"sessionId": sessionID, "modelId": req.Model})
+		if meta.ModelConfigID != "" {
+			_, _ = conn.callRPC(ctx, "session/set_config_option", map[string]any{
+				"sessionId": sessionID,
+				"configId":  meta.ModelConfigID,
+				"value":     req.Model,
+			}, handleServerMsg)
+		} else {
+			_, _ = conn.callRPC(ctx, "session/set_model", map[string]any{"sessionId": sessionID, "modelId": req.Model}, handleServerMsg)
+		}
+		meta.CurrentModel = req.Model
+	}
+	if req.Effort != "" && meta.EffortConfigID != "" {
+		_, _ = conn.callRPC(ctx, "session/set_config_option", map[string]any{
+			"sessionId": sessionID,
+			"configId":  meta.EffortConfigID,
+			"value":     req.Effort,
+		}, handleServerMsg)
 	}
 
-	promptRaw, err := callRPC("session/prompt", map[string]any{
+	promptRaw, err := conn.callRPC(ctx, "session/prompt", map[string]any{
 		"sessionId": sessionID,
 		"prompt": []map[string]any{
 			{"type": "text", "text": req.Prompt},
 		},
-	})
+	}, handleServerMsg)
 	if err != nil {
 		return ACPCallResult{
+			Answer:            collectAnswer(),
 			SessionID:         sessionID,
+			CurrentModel:      meta.CurrentModel,
 			DeniedPermissions: deniedPermissions,
-			StderrTail:        stderrBuf.Tail(400),
+			StderrTail:        conn.stderrBuf.Tail(400),
 		}, err
 	}
 	var promptRes struct {
@@ -409,18 +694,12 @@ func RunACP(ctx context.Context, req ACPCallRequest) (ACPCallResult, error) {
 	}
 	_ = json.Unmarshal(promptRaw, &promptRes)
 
-	answer := ""
-	for i := len(parts) - 1; i >= 0; i-- {
-		if trimmed := strings.TrimSpace(parts[i]); trimmed != "" {
-			answer = trimmed
-			break
-		}
-	}
 	return ACPCallResult{
-		Answer:            answer,
+		Answer:            collectAnswer(),
 		SessionID:         sessionID,
+		CurrentModel:      meta.CurrentModel,
 		StopReason:        promptRes.StopReason,
 		DeniedPermissions: deniedPermissions,
-		StderrTail:        stderrBuf.Tail(400),
+		StderrTail:        conn.stderrBuf.Tail(400),
 	}, nil
 }

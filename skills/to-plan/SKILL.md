@@ -14,7 +14,7 @@ description: 把已接受的 L4 Contract 与 L3 seam 组织为 Delivery Plan 与
 拆分 Unit、安排验证顺序或处理共享写面前，按 [工程原则](../engineering-principles/SKILL.md)
 加载命中的跨任务原则；不据此改变已接受 seam、DAG 所有权或发布授权。
 
-输入是明确的 Contract 范围、相关 L3 seam/拓扑和目标交付切片。仅多 Unit 拆分、存在前置底座 `U-00` 或走 `Autopilot-stack` 根 MR 树时创建 Parent Plan 并运行 `<ssotctl> plan frontier`；已有 Plan 时读取当前 Parent、Children、MR 和阻塞关系，增量修正实际缺口，不按“最新文件”猜目标、不重复创建票据。
+输入是明确的 Contract 范围、相关 L3 seam/拓扑和目标交付切片。仅多 Unit 拆分、存在前置底座 `U-00` 或走 `Autopilot-stack` 根 MR 树时创建 Parent Plan；已有 Plan 时读取当前 Parent、Children、MR 和阻塞关系，增量修正实际缺口，不按“最新文件”猜目标、不重复创建票据。
 仅有模糊需求时回对应设计 owner；仅有未接受 Contract 时可以在当前对话或获准 Issue 中整理
 不可运行的草案，但不能发布 runnable Children 或伪造设计批准。
 
@@ -23,8 +23,8 @@ description: 把已接受的 L4 Contract 与 L3 seam 组织为 Delivery Plan 与
 ## Establish the baseline
 
 1. 读取当前 target、Contract（`E2E/FT/PBT` 账本）与直接 L3 约束；确认设计语义已获 Human review，基线已按项目规则生效。
-2. 实际运行 `<ssotctl> verify contract <contract paths>`，核对 `E2E/FT/PBT → <module>#<seam> + US-NNNN/AC-XX` 与 `UML classDiagram <<seam>>` 闭环。所需证明缺失时返回 `to-contract` 或真正上游，不以 Plan 补业务/接口决定。
-3. 按 [GitLab 交付拓扑](../ship-workflow/references/milestone-integration.md) 确定交付路径与 **单 Unit 免 Plan 直认领（`Plan-Free Single-Unit Direct`）**：当交付范围收敛为无前置 `Depends on`、无需共享底座 `U-00` 的单个内聚 Unit（`Autopilot-full`）时，**不新建独立 Parent Plan Issue，也不运行 `<ssotctl> plan frontier`**，直接在业务/任务 Issue（或已授权任务说明）中声明 `Modules`、`Write surface` 与认领的 `<contract>/(FT|PBT)-NN` 或 `E2E-NN`，直接转入 [`implement`](../implement/SKILL.md)。仅同一 US 或功能需要多 Unit 拆分、前置底座 `U-00` 或 `Autopilot-stack` 根 MR 树时，才创建 Parent Plan 并运行 `<ssotctl> plan frontier`。设计接受、计划发布和代码开工分别授权。
+2. 核对 `E2E/FT/PBT → <module>#<seam> + US-NNNN/AC-XX` 与 `UML classDiagram <<seam>>` 闭环（仓库接入 `make contract-check` 或独立 `ssot-lint contract <contract paths>` 时实跑验证）。所需证明缺失时返回 `to-contract` 或真正上游，不以 Plan 补业务/接口决定。
+3. 按 [GitLab 交付拓扑](../ship-workflow/references/milestone-integration.md) 确定交付路径与 **单 Unit 免 Plan 直认领（`Plan-Free Single-Unit Direct`）**：当交付范围收敛为无前置 `Depends on`、无需共享底座 `U-00` 的单个内聚 Unit（`Autopilot-full`）时，**不新建独立 Parent Plan Issue**，直接在业务/任务 Issue（或已授权任务说明）中声明 `Modules`、`Write surface` 与认领的 `<contract>/(FT|PBT)-NN` 或 `E2E-NN`，直接转入 [`implement`](../implement/SKILL.md)。仅同一 US 或功能需要多 Unit 拆分、前置底座 `U-00` 或 `Autopilot-stack` 根 MR 树时，才创建 Parent Plan。设计接受、计划发布和代码开工分别授权。
 4. 设计或模块边界缺陷必须且只能切换到直接上一层 [`to-contract`](../to-contract/SKILL.md)（必要时由其切换 `to-architecture`），通过上游语义验收后再返回；不得在 Plan 中放宽契约、重分配 owner 或伪造依赖。
 
 计划阶段只验证 Plan DAG、依赖、写面互斥与显式 Contract 结构，不提前执行生产测试。每个 Unit 的证明目标由任务类型决定，实际检查由[变更验证](../implement/references/validation.md)按改动面、认领账本和风险触发器选择。
@@ -45,13 +45,7 @@ description: 把已接受的 L4 Contract 与 L3 seam 组织为 Delivery Plan 与
 4. **声明 MR 树。** `Design baseline` 的 `Target` 是集成分支和基线。`Delivery carrier` 指向完整 US 或功能及唯一根 MR；尚未开根 MR 时写 `none`。子行可用 `Target` 指向父 Unit 分支，留空继承集成分支。`Depends on` 是实施依赖，不从 MR target 推断。只有根 MR 指向默认分支。
    - 依赖 Unit 的合入提交必须先到达后继的 target。若子 MR 指向父 Unit 分支，子 Unit 不得直接或间接等待该父 Unit 完成，否则两者互等。需要父 Unit 先合入时，后继应从已包含父提交的集成分支开工。
 
-以上结构由本层脚本机械校验：
-
-```bash
-<ssotctl> plan frontier --draft-parent <parent.md>
-```
-
-草稿模式只读本地文件，不访问 GitLab。
+发布前对照上述规则逐项自检 DAG 无环、同波次写面/认领互斥与目标分支一致。
 
 ## Resolve planning uncertainty
 
@@ -64,12 +58,11 @@ description: 把已接受的 L4 Contract 与 L3 seam 组织为 Delivery Plan 与
 - [Parent Plan](templates/delivery-plan/issue-template.md)
 - [Child Task](templates/delivery-task/issue-template.md)（仅在跨人异步派单确需 `#Child` 时使用）
 
-发布后完整 read-back 并运行 `<ssotctl> plan frontier --plan <iid>`（或 `make plan-check`）。
-live 模式只读 GitLab 原生 MR 与 Git ancestry，不写 GitLab，不用 MR 文本作为评审、授权或 SHA 证据。Unit 只有在 MR 已合入声明的 target，且合入提交可由 target 或已汇聚的根分支追溯时，才可解锁后继。`CARRIER` 单列根 MR 状态；`delivered` 只证明根 MR 包含所有 Unit 且已进入默认分支，不代表 E2E 或业务验收。退出码 0 表示检查未发现结构或合入证据错误，不等于已交付；1 表示结构或合入证据错误；2 表示参数或环境错误。
+发布后完整 read-back，直接通过宿主原生 Issue/PR/MR CLI（`glab` / `gh`）与 `git merge-base --is-ancestor` 核对 live frontier（若消费仓自有 `make plan-check` 可一并运行）：Unit 只有在 MR 已合入声明的 target，且合入提交可由 target 或已汇聚的根分支追溯时，才可解锁后继。`CARRIER` 单列根 MR 状态；`delivered` 只证明根 MR 包含所有 Unit 且已进入默认分支，不代表 E2E 或业务验收。
+
 ## Command surface
 
-`<ssotctl> plan frontier` 是本层唯一入口：`--draft-parent` 离线校验，`--plan [--project]`
-只读派生 live frontier。集中式 readiness 的 Foundation、Probe、Evidence、Unit preflight 与
+Plan DAG 编排直接基于原生 Issue/PR/MR 与 Git ancestry，不再要求消费仓接入专门的插件 Plan CLI。集中式 readiness 的 Foundation、Probe、Evidence、Unit preflight 与
 review/SHA 协议不属于本 Skill Scope，不复制、不保留转发壳：Unit preflight 归
 [`implement`](../implement/SKILL.md)，证据与设计验证归对应 owner skill。
 

@@ -24,6 +24,7 @@ TDLE 统一入口。先读最近的 `AGENTS.md`，用户指令优先。事实归
 | 交付与验收 | 需写远端 PR/MR/工单、看护合入、真机体验验收或环境复盘 | [`ship-workflow`](../ship-workflow/SKILL.md) · [`ux-acceptance`](../ux-acceptance/SKILL.md) · [`retro`](../retro/SKILL.md) |
 
 **核心红线（Stop and escalate）**：
+- **仓库零反向依赖**：TDLE 是开发者/Agent 侧的可选方法论插件，绝不要求业务仓在 `AGENTS.md`/项目 skill 中硬编码 TDLE 插件名或内部 skill 名、绝不要求维护私有 `docs/.ssot.json`、绝不要求业务仓 CI 强绑本插件二进制；CI 护栏统一按 [分层 CI 护栏配方](../implement/references/ci-guardrails.md) 固化为标准工具或独立中立 Linter。
 - 事实依赖由下游指向上游：L4 Contract / `@covers(...)` 测试 → L3 `ownership.md` / `## Seams` / Domain → L2 `US/AC/EX` → L2 `UJ/OC` → L1 `MISSION.md`。源码、原生 schema/DDL、测试与 CI 是实现事实，不是第五层 SSOT；与 Contract 不一致先判 drift。
 - 下游不得补写上游语义。发现直接上游缺失或冲突时停止当前层，单级向上移交给直接上游 owner 修正，不跨层篡改。历史留 Git/Issue/MR，仓库零过程手稿。
 

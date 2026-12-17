@@ -8,7 +8,6 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/HugoSkylight/truth-driven-lifecycle-engineering/cli/internal/config"
 	"github.com/HugoSkylight/truth-driven-lifecycle-engineering/cli/internal/report"
 	"github.com/HugoSkylight/truth-driven-lifecycle-engineering/cli/internal/retro"
 )
@@ -35,7 +34,7 @@ func init() {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			repo := ""
 			if !sessAllRepos {
-				if r, err := config.ResolveRepo(Opts.Repo); err == nil {
+				if r, err := resolveRepo(Opts.Repo); err == nil {
 					repo = r
 				} else {
 					cwd, _ := os.Getwd()

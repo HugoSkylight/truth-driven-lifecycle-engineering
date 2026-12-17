@@ -75,9 +75,12 @@ export function isSsotRepo(start = process.cwd()) {
     cur = parent;
   }
   return (
-    isFile(path.join(root, "docs", ".ssot.json")) ||
     isDir(path.join(root, "docs", "contracts")) ||
-    isFile(path.join(root, "docs", "MISSION.md"))
+    isDir(path.join(root, "docs", "user-story")) ||
+    isDir(path.join(root, "docs", "architecture")) ||
+    isFile(path.join(root, "docs", "MISSION.md")) ||
+    isFile(path.join(root, ".ssot-lint.json")) ||
+    isFile(path.join(root, "docs", ".ssot.json"))
   );
 }
 

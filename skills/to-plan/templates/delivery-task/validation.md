@@ -14,7 +14,7 @@
 2. 涉及的模块 `## Seams` 接缝级双向闭合（内部 `consumes` 第 4 列为 `<peer>#<peer-seam>` 指针），跨进程流转按需有数据流图；
 3. Contract 已含按需类图/状态图/时序图与 `FT/PBT` 账本；
 4. 契约 `FT/PBT` 账本锚定的每个 `US-NNNN/AC-XX` 都由有效 `FT/PBT` 覆盖，全仓无孤儿 AC，每个 `<<seam>>` 类至少一行正向 FT；
-5. `<ssotctl> verify contract <contracts>` 通过；
+5. 契约结构与锚点核对通过（若已接入 Tier 3 `ssot-lint`，运行 `ssot-lint contract <contracts>`）；
 6. Human 已评审设计语义、跨模块 seam 与边界。
 
 结构检查不能代替第 2、6 项的语义评审。任一项缺失时保持 draft，不启动 Unit。
@@ -31,19 +31,17 @@
 
 ## 4. Publication
 
-发布前先用离线草案模式验证结构与 DAG：
+发布前人工或由评审检查 DAG 无环、同波次 `Write surface` 与认领 `FT/PBT` 互斥、以及 `Target` 指向一致。
+
+发布后通过原生 CLI 与 Git ancestry 实时核对前沿：
 
 ```bash
-<ssotctl> plan frontier --draft-parent <parent.md>
+glab issue view <parent-iid> -F json   # 或 gh issue view <parent-iid> --json body,state
+glab mr view <mr-iid> -F json          # 或 gh pr view <pr-num> --json state,baseRefName,headRefOid,mergeStateStatus
+git merge-base --is-ancestor <unit-merge-sha> <target-branch>
 ```
 
-发布后运行：
-
-```bash
-<ssotctl> plan frontier --plan <parent-iid>
-```
-
-该命令检查 DAG 与 MR 树声明，再用 GitLab MR 状态和 Git commit ancestry 推导前沿。Unit MR 合入各自 target 后才解锁后继；根 MR 包含所有 Unit 合入提交且进入默认分支后，`CARRIER` 才显示 `delivered`。该状态只证明 Git 集成，不替代 [实施验收](../../../implement/SKILL.md)。脚本不认领、调度、评论或 merge。
+Unit MR 合入各自 target 且 Git commit ancestry 可达后才解锁后继；根 MR 包含所有 Unit 合入提交且进入默认分支后，`CARRIER` 才显示 `delivered`。该状态只证明 Git 集成，不替代 [实施验收](../../../implement/SKILL.md)。
 
 ## 5. Unit start
 

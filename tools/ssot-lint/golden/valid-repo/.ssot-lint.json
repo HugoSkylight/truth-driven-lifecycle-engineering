@@ -1,0 +1,5 @@
+{
+  "product_roots": ["src/"],
+  "source_roots": ["src"],
+  "scan_roots": ["src", "tests"]
+}

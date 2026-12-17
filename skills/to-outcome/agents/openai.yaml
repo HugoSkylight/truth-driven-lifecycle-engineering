@@ -1,4 +1,4 @@
 interface:
   display_name: "To Outcome"
   short_description: "Route intent into outcomes and journeys"
-  default_prompt: "Use $to-outcome to align Mission, Outcome, and User Journey semantics and run ssotctl verify outcome."
+  default_prompt: "Use $to-outcome to align Mission, Outcome, and User Journey semantics with verifiable decision points."

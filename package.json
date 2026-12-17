@@ -1,13 +1,13 @@
 {
   "name": "truth-driven-lifecycle-engineering",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "private": true,
   "type": "module",
   "main": ".opencode/plugins/tdle.js",
   "bin": {
     "ssotctl": "./bin/ssotctl.mjs"
   },
-  "description": "Truth-Driven Lifecycle Engineering (TDLE) — AI-Native counterpart to SDLC: four-layer SSOT governance, graph-backed contract verification harness, 16 skills, and pure-Go ssotctl",
+  "description": "Truth-Driven Lifecycle Engineering (TDLE) — AI-Native counterpart to SDLC: zero-reverse-dependency lifecycle governance, 16 skills, local Go ssotctl runtime, and optional standalone ssot-lint",
   "license": "UNLICENSED",
   "repository": {
     "type": "git",

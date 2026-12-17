@@ -1,4 +1,4 @@
 interface:
   display_name: "To Plan"
   short_description: "Turn accepted contracts into bounded delivery tasks"
-  default_prompt: "Use $to-plan to turn accepted L4 contracts into bounded multi-unit delivery DAGs and run ssotctl plan frontier."
+  default_prompt: "Use $to-plan to turn accepted L4 contracts into bounded multi-unit delivery DAGs with disjoint write surfaces."

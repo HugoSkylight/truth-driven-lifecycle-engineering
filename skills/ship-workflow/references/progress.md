@@ -41,8 +41,8 @@
 
 L4 Delivery Plan 中的设计缺口使用 `design-blocked`，不得写成整个 Plan `blocked`。评论除上述
 事实外还要列出 Contract path、冲突的 `E2E/FT/PBT`、直接依赖和受影响后继；随后 read-back、
-更新 Parent Plan 的 design-gap ledger，并用 `<ssotctl> plan frontier --plan <iid>`
-重新读取 live GitLab 状态与 DAG。只有没有 runnable Unit 时才停止整个 Plan Goal。
+更新 Parent Plan 的 design-gap ledger，并通过 `glab` / `gh` 与 Git ancestry
+重新读取 live 状态与 DAG 前沿。只有没有 runnable Unit 时才停止整个 Plan Goal。
 
 ## 中断交接
 

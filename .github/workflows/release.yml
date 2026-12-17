@@ -49,21 +49,31 @@ jobs:
           test -z "$(gofmt -l .)"
           go vet ./...
           go test -count=1 ./...
+          (cd tools/ssot-lint && go vet ./... && go test -count=1 ./...)
           npm ci
           npm test
 
-      - name: Build cross-platform ssotctl binaries
-        run: ./cli/build.sh --version "${GITHUB_REF_NAME#v}" --out dist
+      - name: Build cross-platform ssotctl & ssot-lint binaries
+        run: |
+          ./cli/build.sh --version "${GITHUB_REF_NAME#v}" --out dist/ssotctl
+          ./tools/ssot-lint/build.sh --version "${GITHUB_REF_NAME#v}" --out dist/ssot-lint
+          mkdir -p dist/release
+          cp dist/ssotctl/ssotctl-* dist/ssot-lint/ssot-lint-* dist/release/
+          cat dist/ssotctl/SHA256SUMS dist/ssot-lint/SHA256SUMS > dist/release/SHA256SUMS
 
       - name: Publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release create "${GITHUB_REF_NAME}" \
-            dist/ssotctl-darwin-arm64 \
-            dist/ssotctl-darwin-amd64 \
-            dist/ssotctl-linux-amd64 \
-            dist/ssotctl-windows-amd64.exe \
-            dist/SHA256SUMS \
+            dist/release/ssotctl-darwin-arm64 \
+            dist/release/ssotctl-darwin-amd64 \
+            dist/release/ssotctl-linux-amd64 \
+            dist/release/ssotctl-windows-amd64.exe \
+            dist/release/ssot-lint-darwin-arm64 \
+            dist/release/ssot-lint-darwin-amd64 \
+            dist/release/ssot-lint-linux-amd64 \
+            dist/release/ssot-lint-windows-amd64.exe \
+            dist/release/SHA256SUMS \
             --title "${GITHUB_REF_NAME}" \
             --generate-notes

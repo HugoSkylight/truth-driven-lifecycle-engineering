@@ -235,9 +235,12 @@ func isDirectory(path string) bool {
 }
 
 func IsSSOTRepo(root string) bool {
-	return isRegularFile(filepath.Join(root, "docs", ".ssot.json")) ||
-		isDirectory(filepath.Join(root, "docs", "contracts")) ||
-		isRegularFile(filepath.Join(root, "docs", "MISSION.md"))
+	return isDirectory(filepath.Join(root, "docs", "contracts")) ||
+		isDirectory(filepath.Join(root, "docs", "user-story")) ||
+		isDirectory(filepath.Join(root, "docs", "architecture")) ||
+		isRegularFile(filepath.Join(root, "docs", "MISSION.md")) ||
+		isRegularFile(filepath.Join(root, ".ssot-lint.json")) ||
+		isRegularFile(filepath.Join(root, "docs", ".ssot.json"))
 }
 
 func InspectGates(root string) Gates {
@@ -256,15 +259,13 @@ func InspectGates(root string) Gates {
 		}
 	}
 	if makefileName == "" {
-		missing := slices.Clone(GateTargets)
-		return Gates{Makefile: nil, Present: []string{}, Missing: missing}
+		return Gates{Makefile: nil, Present: []string{}, Missing: []string{}}
 	}
 
 	raw, err := os.ReadFile(filepath.Join(root, makefileName))
 	if err != nil {
-		missing := slices.Clone(GateTargets)
 		name := makefileName
-		return Gates{Makefile: &name, Present: []string{}, Missing: missing}
+		return Gates{Makefile: &name, Present: []string{}, Missing: []string{}}
 	}
 	text := strings.ToValidUTF8(string(raw), "\uFFFD")
 
@@ -310,16 +311,13 @@ func InspectGates(root string) Gates {
 	}
 
 	present := make([]string, 0)
-	missing := make([]string, 0, len(GateTargets))
 	for _, target := range GateTargets {
 		if declared[target] {
 			present = append(present, target)
-		} else {
-			missing = append(missing, target)
 		}
 	}
 	name := makefileName
-	return Gates{Makefile: &name, Present: present, Missing: missing}
+	return Gates{Makefile: &name, Present: present, Missing: []string{}}
 }
 
 func Check(start, runtimeArg string, getenv func(string) string) (*Result, error) {

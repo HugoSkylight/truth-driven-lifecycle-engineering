@@ -69,4 +69,4 @@ sequenceDiagram
 
 ## 权威规则与门禁
 
-- 规则以 [`to-contract` `SKILL.md`](../../SKILL.md) 与[项目绑定](../../../truth-mode/references/project.md)为准；验证运行 `<ssotctl> verify contract --against <base>` 与 `<ssotctl> verify ac-titles --against <base>`（结构校验由插件 `cli` 的 Go 实现承载；Contract MR 显式传 `<paths>` 全检契约结构与全仓孤儿 AC / 切片覆盖）。
+- 规则以 [`to-contract` `SKILL.md`](../../SKILL.md) 与[项目绑定](../../../truth-mode/references/project.md)为准；若项目接入了 Tier 3 独立契约 Linter，可运行 `ssot-lint contract --against <base>` 与 `ssot-lint ac-titles --against <base>`（或消费仓等价 `make contract-check` / `make ac-title-check`；Contract MR 显式传 `<paths>` 全检契约结构与全仓孤儿 AC / 切片覆盖）。未接入时按契约核对清单与语义评审把关。

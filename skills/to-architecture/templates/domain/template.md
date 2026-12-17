@@ -156,4 +156,4 @@ Subdomain 的分类见总表）。
 ## 权威规则与门禁
 
 - Subdomain 分类、Bounded Context 边界、原子不变量编号（`INV-NN`）、`US-NNNN/AC-XX` 唯一 Domain Owner 闭环及增量卫生门禁，统一以 [`to-architecture` `SKILL.md`](../../SKILL.md) 与[稳定 ID 契约](../../../truth-mode/references/stable-id-contract.md)为准，本模板不重复维护规则清单。
-- 验证运行 `<ssotctl> verify architecture`（与 `<ssotctl> verify domain` / `make domain-check` 等价）。产品代码根与归属豁免的仓库差异写在可选的 `docs/.ssot.json`（`product_roots`、`non_production_roots`、`unowned_exempt_roots`、`unowned_pending`），字段定义见[项目绑定](../../../truth-mode/references/project.md)。
+- 若项目接入 Tier 3 独立契约 Linter，可运行 `ssot-lint ownership`（或消费仓 `make domain-check`）；产品代码根与归属豁免的仓库差异按需写在可选的 `.ssot-lint.json`（兼容旧 `docs/.ssot.json` 只读；`product_roots`、`non_production_roots`、`unowned_exempt_roots`、`unowned_pending`），字段定义见[项目绑定](../../../truth-mode/references/project.md)。未接入时由评审与源码核对。

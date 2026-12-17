@@ -11,7 +11,7 @@ description: 新增或修改前端视觉 token、布局、组件外观与交互�
 
 - `DESIGN.md` 是前端工程治理文件，位于 `docs/` 的 L1-L4 SSOT 之外，不承载产品事实、业务规则或验收标准。
 - 运行时单一事实源是各前端 surface 绑定的 CSS `:root` 自定义属性文件；`DESIGN.md` 是它们的可校验投影，漂移由静态检查拒绝。
-- 新建或迁移 surface 时，按 [Surface Registration](references/surface-registration.md) 在 `docs/.ssot.json` 登记 `design_surfaces` 并复用 [DESIGN.template.md](templates/DESIGN.template.md)。
+- 新建或迁移前端 surface 时，复用 [DESIGN.template.md](templates/DESIGN.template.md)，并按 [前端原生检验固化指南](references/surface-registration.md) 在该前端包内配套 `stylelint` 与同目录 token 契约单测（无需在仓库维护 `docs/.ssot.json`）。
 
 ## Boundaries
 
@@ -31,13 +31,9 @@ description: 新增或修改前端视觉 token、布局、组件外观与交互�
 
 ## Verification
 
-静态检查（改动已登记前端 surface 源码、`DESIGN.md` 或本 skill 时必跑；若消费仓库封装了 `make design-check AGAINST=<base>` 优先运行仓库目标）：
-
-```sh
-<ssotctl> verify design --against <base>
-```
-
-校验 `DESIGN.md` 契约结构、`{category.key}` 引用闭合、4px 网格、WCAG 4.5:1 对比度、与 CSS `:root` 的 token 对齐、`DESIGN.md` 登记位置，并在给定 `--against` 时扫描新增代码行中的原始颜色、渐变、多层阴影与离网像素间距。
+静态检查（优先运行项目原生测试或 `make design-check`，详见 [前端原生检验固化指南](references/surface-registration.md)）：
+- 前端包内同目录 token 契约单测（随 `pnpm test` / `vitest` 或 `node --test` 运行）：校验 `DESIGN.md` 7 键结构、`{category.key}` 引用闭合、4px 网格、WCAG 4.5:1 对比度以及与 CSS `:root` 的零漂移对齐；
+- `stylelint` 或项目增量样式检查：拦截组件源码新增的原始色值、渐变、多层阴影与离网像素间距。
 
 真实渲染几何检查：读取并在目标页面真实浏览器上下文执行 [scripts/check-geometry.js](scripts/check-geometry.js)，返回值必须为空数组 `[]`（有意的省略号截断元素标记 `data-allow-overflow`）。
 

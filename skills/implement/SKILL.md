@@ -5,7 +5,7 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 
 # Implement
 
-参考 Matt Pocock `implement-spec`/`implement`（task-graph frontier + 隔离执行 + context pointers）。本仓库把模型落到 Unit、`<ssotctl> plan frontier` 与原生 Issue/PR/MR：授权、交付拓扑与状态语义归 [`ship-workflow`](../ship-workflow/SKILL.md)，harness 不自动 merge。宿主不支持隔离执行时顺序推进并保持同样写面边界。
+参考 Matt Pocock `implement-spec`/`implement`（task-graph frontier + 隔离执行 + context pointers）。本仓库把模型落到 Unit 与原生 Issue/PR/MR：授权、交付拓扑与状态语义归 [`ship-workflow`](../ship-workflow/SKILL.md)，harness 不自动 merge。宿主不支持隔离执行时顺序推进并保持同样写面边界。
 
 ## Authority and entry
 
@@ -17,15 +17,15 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 
 ## Preflight & delegation
 
-- 开工前读 Contract 的[接线声明](../truth-mode/references/seam-wiring.md)与三节契约，运行设计预检：`<ssotctl> readiness [--check <ID> ...] <contract paths...>`（仅查契约结构与所选 ID 存在性，不要求测试已落盘）。
-- 代码与测试落地后收口阶段必跑 `<ssotctl> readiness --verify-implementation [--check <ID> ...] <contract paths...>`，机械核验 `@covers(...)` 真实非空壳断言、`PBT-*` 原生反假绿锚点与 anti-shell。
+- 开工前读 Contract 的[接线声明](../truth-mode/references/seam-wiring.md)与三节契约（仓库接入独立 `ssot-lint` 时可跑 `ssot-lint readiness [--check <ID> ...] <contract paths...>` 做设计预检）。
+- 代码与测试落地后收口阶段按项目门禁核验 `@covers(...)` 真实非空壳断言与反假绿（接入 `ssot-lint` 时跑 `ssot-lint readiness --verify-implementation [--check <ID> ...] <contract paths...>`）。
 - 委派实现子代理前，读取 [`worker.md`](../truth-mode/worker.md) 与 [`contract-coder`](references/personas/contract-coder.md) 全文：把 `worker.md` 全文贴在 brief 开头，再原样传 `contract-coder` 全文、resolved scope 与 `Contract/E2E/FT/PBT/EX` 指针，并把“按复用、质量、效率交回应用数与跳过数”写成交付项。
 
 ## Small implementation loop & 三层 Proof
 
 - **Red-first 反假绿**：写入前查既有实现与最近测试，优先增强断言或扩展用例；认领的 `E2E/FT/PBT` 先落地并附单行 `@covers(...)` 反向认领，确认因目标行为缺口变红后再写生产代码。拒绝空函数体、无断言/常量断言/无条件跳过或缺少四语言 `PBT` 原生锚点的假实现。不修改或弱化未认领冻结断言。
 - **三层实证（按[变更验证](references/validation.md)选层，风险触发器不得豁免）**：
-  1. **Static**：编译（含受影响平台交叉编译）、类型检查、lint、`<ssotctl> readiness --verify-implementation` 及适用门禁（未接入报 `NOT_RUN`）；
+  1. **Static**：编译（含受影响平台交叉编译）、类型检查、lint 与[变更验证](references/validation.md#gate-命令清单)适用门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；
   2. **Behavior**：原生 runner 实跑 `@covers` 认领测试（每条精确 `pass` 且 `skip == 0`）；
   3. **Live / E2E**：触及 UI、进程生命周期或网络面时，在真实运行表面取得实测输出/截图证据（`Green mocked tests ≠ 真实可用`）。
 - 契约含 `.qnt` 或 `.lean` 时，其 `@replay`/`@traces` 或 `@conformance`/`@vectors`（现场生成禁止手改）与模型同变更入库并跑对应形式化门禁（细则见 [`to-contract` formal-methods](../to-contract/references/formal-methods.md)）。需本地自检或排查漂移时读 [harness-checkpoints.md](references/harness-checkpoints.md)。
@@ -42,7 +42,7 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 2. **行为层收绿**：写最小生产实现，跑绿认领的 `FT/PBT` 与可在当前 target 实跑的 `E2E`。
 3. **本地轻量自检**：收绿后由当前执行者直接复查 diff，清理死分支、冗余包装、多余注释与冗余测试，不另派子代理；仅当 diff 跨多模块较复杂或需存量反补丁债体检时再按需读取 [`unslop (code)`](../unslop/references/code.md#档-1增量-diff-局部简化原地行为保持)。
 4. **复跑受影响检查**：重跑认领测试与编译（含受影响平台交叉编译）。
-5. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）、`<ssotctl> readiness --verify-implementation` 及[变更验证](references/validation.md#gate-命令清单)命中的门禁（未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时跑正式变异。
+5. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）与[变更验证](references/validation.md#gate-命令清单)命中的门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时跑正式变异。
 6. **按风险分级评审**：单仓需求明确且测试/CI 门禁全绿的常规改动，直接交确定性测试与 CI 兜底收口，**不强行跳读 [`code-review`](../code-review/SKILL.md) 或另派评审子代理**；仅当改动触及跨模块契约、高危安全/并发状态机、MR 树根 MR 收口或用户明确要求评审时，派 **1 次**独立高阶评审（只修确认属实的 `blocker`/`should`，`nit` 写理由 `dismissed`，修复后复验即收口，不循环多轮；分歧未决升级 [`council`](../truth-mode/workflows/council.md) / [`interrogate`](../truth-mode/workflows/interrogate.md)）。
 7. **提交与看护**：按 [`ship-workflow`](../ship-workflow/SKILL.md) 同步 target、提交与开 MR（描述按 [submit.md](../ship-workflow/references/submit.md) 写清问题、边界、风险与三层 Proof），按 [babysit](../engineering-playbooks/playbooks/babysit.md) 看护至 merge-ready 停步；获合入授权后合入并回读祖先可达性；需体验验收交 [`ux-acceptance`](../ux-acceptance/SKILL.md)，收尾可调 [`retro`](../retro/SKILL.md)。
 

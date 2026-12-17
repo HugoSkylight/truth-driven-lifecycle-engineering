@@ -72,4 +72,4 @@ Rule Story 的锚点行写成 `Rule` 加一个或多个 `UJ-NN.DXX`。
 ## 权威规则与门禁
 
 - Story 三节结构、SPIDR `Path`/`Rule` 切分、`UJ-NN.DXX` 决策点覆盖、EARS 单规则 AC 粒度（`AC-XX`）与单场景实例（`EX-XX`）约束、平级防环禁互指及更新规则，统一以 [`to-story` `SKILL.md`](../../SKILL.md)、[validation.md](validation.md) 与[稳定 ID 契约](../../../truth-mode/references/stable-id-contract.md)为准，本模板不重复维护规则清单。
-- 验证运行 `make story-check`（或 `<ssotctl> verify story`）。
+- 验收以 [validation.md](validation.md) 与人工/独立语义评审为准；若项目另有 `make story-check` 等自有门禁，按项目要求运行。

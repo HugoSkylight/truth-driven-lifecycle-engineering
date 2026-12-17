@@ -38,7 +38,7 @@ MR 标题与 commit subject 同风格：`type(scope): 中文简要描述`。正�
 
 - **Direct MR（`Autopilot-full`）**：target 为消费仓默认分支。单个完整 Unit 在本 MR 完成全量验证及单轮独立高阶评审。仅在完整交付、关票前置验收满足且授权覆盖随 merge 关票时写 `Closes #<issue-iid>`，否则用 `Refs #<issue-iid>`。
 - **Unit MR（`Autopilot-stack`）**：写明 Parent、独占一行 `Unit: U-XX`、解析后的 target、base 与 head。把 `!IID` 写入 `Delivery DAG` 的 `Track`；若已用 `#Child` 追踪，则从该票用 `Refs` 关联，保留 `Unit:` 行供关联查找。只用 `Refs`。按 [implement](../../implement/SKILL.md) 在当前 target 跑认领检查与门禁；仅完整 US 汇合后才能验证的证明指向根 MR，不标通过、不转移认领。独立高阶评审留给根 MR，GitLab 必需审批和 pipeline 仍生效。
-- **根 MR（`Autopilot-stack`）**：唯一从集成分支指向消费仓默认分支的 MR。`<ssotctl> plan frontier` 发现未登记的匹配 MR 时，先核对其状态和项目，获得授权后将唯一匹配的 `!IID` 补写到 Plan，不重开；多个匹配由拓扑写者先厘清。仅确认没有旧 MR 后才按授权创建，再回写并读回。正文指向完整 Scope、Plan 和根 MR 实跑证据；独立评审写讨论，不写正文账本。仅完整交付且关票前置验收与授权齐备时用 `Closes`，否则用 `Refs`。
+- **根 MR（`Autopilot-stack`）**：唯一从集成分支指向消费仓默认分支的 MR。查询远端发现未登记的匹配 MR 时，先核对其状态和项目，获得授权后将唯一匹配的 `!IID` 补写到 Plan，不重开；多个匹配由拓扑写者先厘清。仅确认没有旧 MR 后才按授权创建，再回写并读回。正文指向完整 Scope、Plan 和根 MR 实跑证据；独立评审写讨论，不写正文账本。仅完整交付且关票前置验收与授权齐备时用 `Closes`，否则用 `Refs`。
 
 ### SSOT MR（改动 L1–L4 设计文档）
 
