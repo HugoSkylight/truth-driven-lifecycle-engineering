@@ -145,6 +145,151 @@ func TestScanSessionsMultiHarnessRepoFilterAndAnomalyRanking(t *testing.T) {
 	}
 }
 
+func TestReadOnlyReviewSubagentsSuppressZeroEditButKeepErrors(t *testing.T) {
+	home := t.TempDir()
+	repo := filepath.Join(t.TempDir(), "sample-repo")
+	if err := os.MkdirAll(repo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+
+	// 1. Read-only review subagent with 20 reads, 0 edits, and 4 errors -> ReadOnly=true, keeps high_tool_errors, suppresses zero_edit_long_run & exploration_thrash.
+	reviewLines := []string{
+		fmt.Sprintf(`{"type":"session","id":"rev-1","cwd":%q}`, repo),
+		`{"type":"message","message":{"role":"user","content":[{"type":"text","text":"作为独立只读架构评审者，审查 diff 是否对齐契约"}]}}`,
+	}
+	for i := 0; i < 20; i++ {
+		reviewLines = append(reviewLines, `{"type":"message","message":{"role":"assistant","content":[{"type":"toolCall","name":"read","arguments":{"path":"a.go"}}]}}`)
+		if i < 4 {
+			reviewLines = append(reviewLines, `{"type":"message","message":{"role":"toolResult","isError":true}}`)
+		}
+	}
+	mustWrite(t, filepath.Join(home, ".omp", "agent", "sessions", "sample", "RootReviewArch.jsonl"), strings.Join(reviewLines, "\n")+"\n")
+
+	// 2. Read-only audit subagent with 18 reads, 0 edits, 0 errors -> ReadOnly=true, score=0, no signals.
+	auditLines := []string{
+		fmt.Sprintf(`{"type":"session","id":"audit-1","cwd":%q}`, repo),
+		`{"type":"message","message":{"role":"user","content":"Read-only dead code audit of module"}}`,
+	}
+	for i := 0; i < 18; i++ {
+		auditLines = append(auditLines, `{"type":"message","message":{"role":"assistant","content":[{"type":"toolCall","name":"grep"}]}}`)
+	}
+	mustWrite(t, filepath.Join(home, ".omp", "agent", "sessions", "sample", "SlopAuditModule.jsonl"), strings.Join(auditLines, "\n")+"\n")
+
+	// 3. Real implementation task stuck at 0 edits -> ReadOnly=false, MUST keep zero_edit_long_run & exploration_thrash!
+	stuckImplLines := []string{
+		fmt.Sprintf(`{"type":"session","id":"stuck-impl","cwd":%q}`, repo),
+		`{"type":"message","message":{"role":"user","content":[{"type":"text","text":"修复 auth 并发竞态 bug 并补单测"}]}}`,
+	}
+	for i := 0; i < 16; i++ {
+		stuckImplLines = append(stuckImplLines, `{"type":"message","message":{"role":"assistant","content":[{"type":"toolCall","name":"read"}]}}`)
+	}
+	mustWrite(t, filepath.Join(home, ".omp", "agent", "sessions", "sample", "ImplAuthFix.jsonl"), strings.Join(stuckImplLines, "\n")+"\n")
+
+	res, err := ScanSessions(ScanOptions{
+		Repo:    repo,
+		Days:    7,
+		HomeDir: home,
+		Getenv:  func(string) string { return "" },
+		Now:     now,
+	})
+	if err != nil {
+		t.Fatalf("ScanSessions failed: %v", err)
+	}
+	if res.TotalMatched != 3 {
+		t.Fatalf("expected 3 sessions, got %d", res.TotalMatched)
+	}
+
+	// Stuck implementation session must rank #1 ahead of read-only reviewers.
+	if res.Sessions[0].SessionID != "stuck-impl" {
+		t.Fatalf("expected stuck-impl ranked #1, got %+v", res.Sessions[0])
+	}
+	if res.Sessions[0].ReadOnly {
+		t.Fatalf("implementation session must not be marked read_only: %+v", res.Sessions[0])
+	}
+	if !contains(res.Sessions[0].Signals, "zero_edit_long_run") || !contains(res.Sessions[0].Signals, "exploration_thrash") {
+		t.Fatalf("stuck implementation session lost thrash signals: %v", res.Sessions[0].Signals)
+	}
+
+	byID := map[string]SessionSummary{}
+	for _, s := range res.Sessions {
+		byID[s.SessionID] = s
+	}
+	rev := byID["rev-1"]
+	if !rev.ReadOnly || rev.AnomalyScore != 8 || contains(rev.Signals, "zero_edit_long_run") || contains(rev.Signals, "exploration_thrash") || !contains(rev.Signals, "high_tool_errors") {
+		t.Fatalf("unexpected read-only reviewer summary: %+v", rev)
+	}
+	aud := byID["audit-1"]
+	if !aud.ReadOnly || aud.AnomalyScore != 0 || len(aud.Signals) != 0 {
+		t.Fatalf("unexpected clean read-only audit summary: %+v", aud)
+	}
+}
+
+func TestShellAndEvalEditDetectionPositiveAndNegative(t *testing.T) {
+	home := t.TempDir()
+	repo := filepath.Join(t.TempDir(), "edit-detect")
+	if err := os.MkdirAll(repo, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now().UTC()
+
+	// 1. OMP session editing via python eval + bash sed -i / gofmt -w / git commit (mixed with read-only bash sed -n / open().read()).
+	ompLines := []string{
+		fmt.Sprintf(`{"type":"session","id":"omp-bash-eval","cwd":%q}`, repo),
+		`{"type":"message","message":{"role":"user","content":"apply behavior-preserving refactor findings"}}`,
+		`{"type":"message","message":{"role":"assistant","content":[{"type":"toolCall","name":"bash","arguments":{"command":"sed -n 1,50p main.go"}}]}}`,
+		`{"type":"message","message":{"role":"assistant","content":[{"type":"toolCall","name":"eval","arguments":{"language":"py","code":"s = open('main.go').read()"}}]}}`,
+		`{"type":"message","message":{"role":"assistant","content":[{"type":"toolCall","name":"eval","arguments":{"language":"py","code":"open('main.go','w').write('ok')"}}]}}`,
+		`{"type":"message","message":{"role":"assistant","content":[{"type":"toolCall","name":"bash","arguments":{"command":"sed -i '' 's/a/b/' main.go"}}]}}`,
+		`{"type":"message","message":{"role":"assistant","content":[{"type":"toolCall","name":"bash","arguments":{"command":"gofmt -w main.go && git commit -m fix"}}]}}`,
+	}
+	mustWrite(t, filepath.Join(home, ".omp", "agent", "sessions", "edit", "SlopFixAgentHost.jsonl"), strings.Join(ompLines, "\n")+"\n")
+
+	// 2. Claude session with read-only Bash vs write Bash (cat > ...).
+	claudeLines := []string{
+		fmt.Sprintf(`{"type":"user","sessionId":"claude-bash","cwd":%q,"message":{"role":"user","content":"update config"}}`, repo),
+		`{"type":"assistant","sessionId":"claude-bash","message":{"role":"assistant","content":[{"type":"tool_use","name":"Bash","input":{"command":"git status && go test ./..."}}]}}`,
+		`{"type":"assistant","sessionId":"claude-bash","message":{"role":"assistant","content":[{"type":"tool_use","name":"Bash","input":{"command":"cat > cfg.yaml <<'EOF'\na: 1\nEOF"}}]}}`,
+	}
+	mustWrite(t, filepath.Join(home, ".claude", "projects", "edit", "claude-bash.jsonl"), strings.Join(claudeLines, "\n")+"\n")
+
+	// 3. Antigravity session with read-only run_command vs sed -i run_command.
+	agyPath := filepath.Join(home, ".gemini", "antigravity", "brain", "conv-agy-shell", ".system_generated", "logs", "transcript.jsonl")
+	mustWrite(t, agyPath, strings.Join([]string{
+		`{"type":"USER_INPUT","content":"fix typo in file"}`,
+		fmt.Sprintf(`{"type":"PLANNER_RESPONSE","tool_calls":[{"name":"run_command","args":{"Cwd":%q,"CommandLine":"sed -n 1,10p main.go"}}]}`, repo),
+		fmt.Sprintf(`{"type":"PLANNER_RESPONSE","tool_calls":[{"name":"run_command","args":{"Cwd":%q,"CommandLine":"sed -i '' 's/x/y/' main.go"}}]}`, repo),
+	}, "\n")+"\n")
+
+	res, err := ScanSessions(ScanOptions{
+		Repo:    repo,
+		Days:    7,
+		HomeDir: home,
+		Getenv:  func(string) string { return "" },
+		Now:     now,
+	})
+	if err != nil {
+		t.Fatalf("ScanSessions failed: %v", err)
+	}
+	byID := map[string]SessionSummary{}
+	for _, s := range res.Sessions {
+		byID[s.SessionID] = s
+	}
+
+	omp := byID["omp-bash-eval"]
+	if omp.EditCalls != 3 || omp.MaxNoEditStreak != 2 || omp.ReadOnly {
+		t.Fatalf("expected omp-bash-eval edit_calls=3 max_no_edit_streak=2 read_only=false, got %+v", omp)
+	}
+	cl := byID["claude-bash"]
+	if cl.EditCalls != 1 || cl.MaxNoEditStreak != 1 {
+		t.Fatalf("expected claude-bash edit_calls=1 max_no_edit_streak=1, got %+v", cl)
+	}
+	agy := byID["conv-agy-shell"]
+	if agy.EditCalls != 1 || agy.MaxNoEditStreak != 1 {
+		t.Fatalf("expected conv-agy-shell edit_calls=1 max_no_edit_streak=1, got %+v", agy)
+	}
+}
+
 func mustWrite(t *testing.T, p, content string) {
 	t.Helper()
 	if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {

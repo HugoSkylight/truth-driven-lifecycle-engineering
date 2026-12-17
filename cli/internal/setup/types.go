@@ -7,7 +7,7 @@ const (
 )
 
 var (
-	Runtimes = []string{"claude", "codex", "omp", "opencode"}
+	Runtimes = []string{"antigravity", "claude", "codex", "omp", "opencode"}
 	Roles    = []string{
 		"feature",
 		"refactoring",

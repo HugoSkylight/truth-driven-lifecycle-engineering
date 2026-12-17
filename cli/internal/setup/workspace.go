@@ -60,6 +60,24 @@ func resolvePath(p string) string {
 	return abs
 }
 
+func isAntigravityEnv(getenv func(string) string) bool {
+	if getenv("ANTIGRAVITY_AGENT") != "" ||
+		getenv("ANTIGRAVITY_CONVERSATION_ID") != "" ||
+		getenv("ANTIGRAVITY_APP_DATA_DIR") != "" ||
+		getenv("ANTIGRAVITY_LS_ADDRESS") != "" ||
+		getenv("AGY_PLUGIN_ROOT") != "" ||
+		getenv("AGY_REQUIRE_AUTHENTICATED_UI_BOOTSTRAP") != "" {
+		return true
+	}
+	for _, key := range []string{"PLUGIN_DATA", "PLUGIN_ROOT"} {
+		v := strings.ToLower(filepath.ToSlash(strings.TrimSpace(getenv(key))))
+		if strings.Contains(v, "/.gemini/antigravity") || strings.Contains(v, "/.gemini/config/plugins") {
+			return true
+		}
+	}
+	return false
+}
+
 func ResolveRuntimePaths(runtimeArg string, getenv func(string) string) (string, map[string]string, error) {
 	if getenv == nil {
 		getenv = os.Getenv
@@ -78,6 +96,8 @@ func ResolveRuntimePaths(runtimeArg string, getenv func(string) string) (string,
 		if !slices.Contains(Runtimes, runtime) {
 			return "", nil, fmt.Errorf("unknown runtime '%s' (expected one of %s)", runtime, strings.Join(Runtimes, ", "))
 		}
+	case isAntigravityEnv(getenv):
+		runtime = "antigravity"
 	case getenv("PLUGIN_ROOT") != "" || getenv("CODEX_THREAD_ID") != "" || getenv("CODEX_SANDBOX") != "" || getenv("CODEX_CI") != "":
 		runtime = "codex"
 	case getenv("CLAUDE_PROJECT_DIR") != "" || getenv("CLAUDECODE") != "" || getenv("CLAUDE_CODE_ENTRYPOINT") != "" || getenv("CLAUDE_PLUGIN_ROOT") != "":
@@ -97,6 +117,18 @@ func ResolveRuntimePaths(runtimeArg string, getenv func(string) string) (string,
 	}
 
 	switch runtime {
+	case "antigravity":
+		override := getenv("ANTIGRAVITY_CONFIG_DIR")
+		envName := "ANTIGRAVITY_CONFIG_DIR"
+		if override == "" {
+			override = getenv("GEMINI_CONFIG_DIR")
+			envName = "GEMINI_CONFIG_DIR"
+		}
+		base, err := absDir(override, filepath.Join(home, ".gemini", "config"), envName, home)
+		if err != nil {
+			return "", nil, err
+		}
+		return runtime, map[string]string{"models": filepath.Join(base, "ssot-models.md")}, nil
 	case "claude":
 		base, err := absDir(getenv("CLAUDE_CONFIG_DIR"), filepath.Join(home, ".claude"), "CLAUDE_CONFIG_DIR", home)
 		if err != nil {

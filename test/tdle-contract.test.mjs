@@ -258,6 +258,15 @@ test("TDLE ships plugin-native SessionStart hooks gated on SSOT repos with sanit
   const strippedKeys = [
     "SSOT_RUNTIME",
     "PLUGIN_ROOT",
+    "PLUGIN_DATA",
+    "ANTIGRAVITY_AGENT",
+    "ANTIGRAVITY_CONVERSATION_ID",
+    "ANTIGRAVITY_APP_DATA_DIR",
+    "ANTIGRAVITY_LS_ADDRESS",
+    "ANTIGRAVITY_CONFIG_DIR",
+    "GEMINI_CONFIG_DIR",
+    "AGY_PLUGIN_ROOT",
+    "AGY_REQUIRE_AUTHENTICATED_UI_BOOTSTRAP",
     "CODEX_THREAD_ID",
     "CODEX_SANDBOX",
     "CODEX_CI",
@@ -343,6 +352,26 @@ test("TDLE ships plugin-native SessionStart hooks gated on SSOT repos with sanit
     });
     assert.equal(resOff.status, 0, resOff.stderr);
     assert.equal(resOff.stdout, "");
+
+    const agyDir = path.join(tmpDir, "agy-config");
+    fs.mkdirSync(agyDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(agyDir, "ssot-models.md"),
+      "# ssot model configuration\n\ndesign: gemini-2.5-pro @high\nsession hook: on\n",
+      "utf8",
+    );
+    const resAgy = spawnSync(process.execPath, [sessionScriptPath], {
+      env: {
+        ...cleanEnv,
+        PLUGIN_ROOT: path.join(tmpDir, ".gemini/config/plugins/tdle"),
+        CLAUDECODE: "1",
+        CLAUDE_PROJECT_DIR: ssotRepo,
+        ANTIGRAVITY_CONFIG_DIR: agyDir,
+      },
+      encoding: "utf8",
+    });
+    assert.equal(resAgy.status, 0, resAgy.stderr);
+    assert.match(resAgy.stdout, /design: gemini-2\.5-pro @high/);
 
     fs.writeFileSync(path.join(claudeDir, "ssot-models.md"), "BROKEN_SECRET_PAYLOAD", "utf8");
     const resBad = spawnSync(process.execPath, [sessionScriptPath], {

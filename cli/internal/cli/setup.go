@@ -21,7 +21,7 @@ func init() {
 		Short: "Read SSOT workspace facts and manage the current runtime's global ssot-models.md",
 	}
 	setupCmd.PersistentFlags().StringVar(&setupRoot, "root", "", "Working directory used for optional Git discovery")
-	setupCmd.PersistentFlags().StringVar(&setupRuntime, "runtime", "auto", "Target host runtime (auto|claude|codex|omp|opencode)")
+	setupCmd.PersistentFlags().StringVar(&setupRuntime, "runtime", "auto", "Target host runtime (auto|antigravity|claude|codex|omp|opencode)")
 
 	resolveRoot := func() string {
 		if setupRoot != "" {

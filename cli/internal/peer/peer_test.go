@@ -217,6 +217,52 @@ func TestTrustFailClosedAndScopePrecedence(t *testing.T) {
 	}
 }
 
+func TestDetectSelfAntigravityMainAndMCPSubprocess(t *testing.T) {
+	cases := []struct {
+		name string
+		env  map[string]string
+		want string
+	}{
+		{
+			name: "antigravity main shell wins over inherited CLAUDECODE",
+			env:  map[string]string{"ANTIGRAVITY_AGENT": "1", "CLAUDECODE": "1"},
+			want: "antigravity",
+		},
+		{
+			name: "antigravity MCP subprocess via AGY bootstrap and .gemini plugin paths",
+			env: map[string]string{
+				"AGY_REQUIRE_AUTHENTICATED_UI_BOOTSTRAP": "1",
+				"PLUGIN_ROOT":                            "/Users/dev/.gemini/config/plugins/agy-fast",
+				"CLAUDECODE":                             "1",
+			},
+			want: "antigravity",
+		},
+		{
+			name: "antigravity PLUGIN_DATA path alone",
+			env:  map[string]string{"PLUGIN_DATA": "/Users/dev/.gemini/antigravity/plugin_data/tdle", "CLAUDECODE": "1"},
+			want: "antigravity",
+		},
+		{
+			name: "plain claude",
+			env:  map[string]string{"CLAUDECODE": "1"},
+			want: "claude",
+		},
+		{
+			name: "plain codex",
+			env:  map[string]string{"CODEX_THREAD_ID": "th-1"},
+			want: "codex",
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := DetectSelf("", func(k string) string { return tc.env[k] })
+			if got != tc.want {
+				t.Fatalf("DetectSelf() = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestDiscoverSelfExclusionAndBayesianColdToWarmRanking(t *testing.T) {
 	cfgDir := t.TempDir()
 	repo := t.TempDir()

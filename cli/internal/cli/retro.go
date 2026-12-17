@@ -101,9 +101,14 @@ func init() {
 			fmt.Fprintf(cmd.OutOrStdout(), "scope=%s days=%d sort=%s matched=%d showing=%d harnesses=%s\n",
 				scope, res.Days, res.SortBy, res.TotalMatched, len(res.Sessions), strings.Join(res.ScannedHarnesses, ","))
 			for _, s := range res.Sessions {
+				tags := make([]string, 0, len(s.Signals)+1)
+				if s.ReadOnly {
+					tags = append(tags, "read-only")
+				}
+				tags = append(tags, s.Signals...)
 				sig := "-"
-				if len(s.Signals) > 0 {
-					sig = strings.Join(s.Signals, ",")
+				if len(tags) > 0 {
+					sig = strings.Join(tags, ",")
 				}
 				fmt.Fprintf(cmd.OutOrStdout(), "  %-11s score=%-3d tools=%-3d edits=%-3d errs=%-2d streak=%-2d %s  [%s]  %s\n",
 					s.Harness, s.AnomalyScore, s.ToolCalls, s.EditCalls, s.ToolErrors, s.MaxNoEditStreak,

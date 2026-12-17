@@ -122,6 +122,19 @@ func TestRuntimeDetectionAndGlobalPathsAcrossFourHosts(t *testing.T) {
 		wantPath string
 	}{
 		{
+			extra:    map[string]string{"ANTIGRAVITY_AGENT": "1", "CLAUDECODE": "1"},
+			wantRT:   "antigravity",
+			wantPath: filepath.Join(homeDir, ".gemini", "config", "ssot-models.md"),
+		},
+		{
+			extra: map[string]string{
+				"PLUGIN_ROOT": filepath.Join(homeDir, ".gemini", "config", "plugins", "agy-fast"),
+				"CLAUDECODE":  "1",
+			},
+			wantRT:   "antigravity",
+			wantPath: filepath.Join(homeDir, ".gemini", "config", "ssot-models.md"),
+		},
+		{
 			extra:    map[string]string{"CLAUDECODE": "1"},
 			wantRT:   "claude",
 			wantPath: filepath.Join(homeDir, ".claude", "ssot-models.md"),
@@ -169,6 +182,9 @@ func TestRuntimeDetectionAndGlobalPathsAcrossFourHosts(t *testing.T) {
 	}
 	if _, err := setup.Check(repoDir, "auto", makeEnv(baseEnv, map[string]string{"CLAUDE_CONFIG_DIR": "relative/dir"})); err == nil {
 		t.Fatal("expected error for relative CLAUDE_CONFIG_DIR")
+	}
+	if _, err := setup.Check(repoDir, "antigravity", makeEnv(baseEnv, map[string]string{"ANTIGRAVITY_CONFIG_DIR": "relative/dir"})); err == nil {
+		t.Fatal("expected error for relative ANTIGRAVITY_CONFIG_DIR")
 	}
 }
 

@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const CONTEXT_MD_PATH = path.join(__dirname, "session-start-context.md");
 
-const RUNTIMES = new Set(["claude", "codex", "omp", "opencode"]);
+const RUNTIMES = new Set(["antigravity", "claude", "codex", "omp", "opencode"]);
 const ROLES = [
   "feature",
   "refactoring",
@@ -81,6 +81,26 @@ export function isSsotRepo(start = process.cwd()) {
   );
 }
 
+function isAntigravityEnv(env = process.env) {
+  if (
+    env.ANTIGRAVITY_AGENT ||
+    env.ANTIGRAVITY_CONVERSATION_ID ||
+    env.ANTIGRAVITY_APP_DATA_DIR ||
+    env.ANTIGRAVITY_LS_ADDRESS ||
+    env.AGY_PLUGIN_ROOT ||
+    env.AGY_REQUIRE_AUTHENTICATED_UI_BOOTSTRAP
+  ) {
+    return true;
+  }
+  for (const key of ["PLUGIN_DATA", "PLUGIN_ROOT"]) {
+    const v = String(env[key] || "").replace(/\\/g, "/").toLowerCase();
+    if (v.includes("/.gemini/antigravity") || v.includes("/.gemini/config/plugins")) {
+      return true;
+    }
+  }
+  return false;
+}
+
 export function detectHostRuntime({ env = process.env, argv = process.argv } = {}) {
   const arg = argv.find((item) => item.startsWith("--runtime="));
   const explicit = (arg ? arg.slice("--runtime=".length) : env.SSOT_RUNTIME || "").trim().toLowerCase();
@@ -90,6 +110,7 @@ export function detectHostRuntime({ env = process.env, argv = process.argv } = {
     }
     return explicit;
   }
+  if (isAntigravityEnv(env)) return "antigravity";
   if (env.PLUGIN_ROOT || env.CODEX_THREAD_ID || env.CODEX_SANDBOX || env.CODEX_CI) return "codex";
   if (env.CLAUDE_PROJECT_DIR || env.CLAUDECODE || env.CLAUDE_CODE_ENTRYPOINT || env.CLAUDE_PLUGIN_ROOT) return "claude";
   if (env.OPENCODE || env.OPENCODE_CLIENT) return "opencode";
@@ -98,6 +119,9 @@ export function detectHostRuntime({ env = process.env, argv = process.argv } = {
 }
 
 export function resolveSheetPath(runtime, env = process.env, home = env.HOME || os.homedir()) {
+  if (runtime === "antigravity") {
+    return path.join(env.ANTIGRAVITY_CONFIG_DIR || env.GEMINI_CONFIG_DIR || path.join(home, ".gemini", "config"), "ssot-models.md");
+  }
   if (runtime === "claude") {
     return path.join(env.CLAUDE_CONFIG_DIR || path.join(home, ".claude"), "ssot-models.md");
   }

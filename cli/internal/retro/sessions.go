@@ -61,6 +61,7 @@ type SessionSummary struct {
 	ToolErrors      int       `json:"tool_errors"`
 	AbortedTurns    int       `json:"aborted_turns"`
 	MaxNoEditStreak int       `json:"max_no_edit_streak"`
+	ReadOnly        bool      `json:"read_only,omitempty"`
 	AnomalyScore    int       `json:"anomaly_score"`
 	Signals         []string  `json:"signals,omitempty"`
 }
@@ -87,17 +88,63 @@ var (
 	codexExitNonZeroRe = regexp.MustCompile(`(?i)(?:exit\s*code\\?["']?\s*[:=]\s*([1-9]\d*)|\\?"exit_code\\?"\s*:\s*([1-9]\d*))`)
 	slugRe             = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 
-	codexExecEditMarkers = [][]byte{
+	shellEditMarkers = [][]byte{
 		[]byte("apply_patch"),
 		[]byte("*** Update File:"),
 		[]byte("*** Add File:"),
 		[]byte("*** Delete File:"),
 		[]byte("write_text("),
+		[]byte("write_bytes("),
 		[]byte("writeFile"),
 		[]byte("os.WriteFile"),
-		[]byte("cat <<"),
+		[]byte(".write("),
+		[]byte("cat >"),
 		[]byte("sed -i"),
+		[]byte("perl -pi"),
 		[]byte("git apply"),
+		[]byte("git commit"),
+		[]byte("gofmt -w"),
+		[]byte("tee "),
+	}
+
+	explicitReadOnlyPhrases = []string{
+		"read-only",
+		"readonly",
+		"只读",
+		"不修改文件",
+		"只报告不修复",
+		"do not modify",
+		"don't modify",
+		"no edits",
+		"review only",
+		"audit only",
+	}
+
+	writeIntentPhrases = []string{
+		"修复",
+		"修改",
+		"实施",
+		"实现",
+		"重构",
+		"补测试",
+		"改代码",
+		"implement",
+		"refactor",
+		"fix ",
+		"apply ",
+		"git commit",
+		"write code",
+		"edit ",
+	}
+
+	reviewFramingPhrases = []string{
+		"code-review",
+		"review ",
+		"审查",
+		"评审",
+		"audit",
+		"verify closure",
+		"design draft",
 	}
 
 	// Fast byte markers to skip high-volume telemetry/noise records before JSON unmarshaling.
@@ -476,12 +523,13 @@ func collectJSONLFiles(root sourceRoot, cutoff time.Time) []candidateFile {
 
 // Compact typed envelope for fast streaming JSONL decode (avoids map[string]any allocations on multi-MB logs).
 type jsonlRecord struct {
-	Type      string `json:"type"`
-	ID        string `json:"id"`
-	SessionID string `json:"sessionId"`
-	Cwd       string `json:"cwd"`
-	Status    string `json:"status"`
-	ExitCode  *int   `json:"exit_code"`
+	Type      string          `json:"type"`
+	ID        string          `json:"id"`
+	SessionID string          `json:"sessionId"`
+	Cwd       string          `json:"cwd"`
+	Status    string          `json:"status"`
+	ExitCode  *int            `json:"exit_code"`
+	Content   json.RawMessage `json:"content"`
 
 	ToolCalls []struct {
 		Name string          `json:"name"`
@@ -497,6 +545,7 @@ type jsonlRecord struct {
 		Role                  string          `json:"role"`
 		Name                  string          `json:"name"`
 		Status                string          `json:"status"`
+		Content               json.RawMessage `json:"content"`
 		Input                 json.RawMessage `json:"input"`
 		Output                json.RawMessage `json:"output"`
 	} `json:"payload"`
@@ -509,9 +558,12 @@ type jsonlRecord struct {
 }
 
 type contentBlock struct {
-	Type    string `json:"type"`
-	Name    string `json:"name"`
-	IsError bool   `json:"is_error"`
+	Type      string          `json:"type"`
+	Name      string          `json:"name"`
+	Text      string          `json:"text"`
+	IsError   bool            `json:"is_error"`
+	Input     json.RawMessage `json:"input"`
+	Arguments json.RawMessage `json:"arguments"`
 }
 
 type agyToolArgs struct {
@@ -526,6 +578,7 @@ type agyToolArgs struct {
 
 type sessionAcc struct {
 	sessionID       string
+	firstPrompt     string
 	repos           map[string]struct{}
 	headerCwdSeen   bool
 	userTurns       int
@@ -537,6 +590,19 @@ type sessionAcc struct {
 	curNoEditStreak int
 	maxNoEditStreak int
 	parsedLines     int
+}
+
+func (a *sessionAcc) setFirstPrompt(raw json.RawMessage) {
+	if a.firstPrompt != "" || len(raw) == 0 {
+		return
+	}
+	txt := extractPromptText(raw)
+	if txt != "" {
+		if len(txt) > 1024 {
+			txt = txt[:1024]
+		}
+		a.firstPrompt = txt
+	}
 }
 
 func (a *sessionAcc) addRepo(raw string) {
@@ -644,7 +710,8 @@ func parseSessionFile(harness, path string, info fs.FileInfo, repoFilter string)
 		primaryRepo = repos[0]
 	}
 
-	signals, score := computeSignals(acc)
+	readOnly := isReadOnlySession(path, acc.firstPrompt, acc.editCalls)
+	signals, score := computeSignals(acc, readOnly)
 	return SessionSummary{
 		Harness:         harness,
 		SessionID:       sessionID,
@@ -660,6 +727,7 @@ func parseSessionFile(harness, path string, info fs.FileInfo, repoFilter string)
 		ToolErrors:      acc.toolErrors,
 		AbortedTurns:    acc.abortedTurns,
 		MaxNoEditStreak: acc.maxNoEditStreak,
+		ReadOnly:        readOnly,
 		AnomalyScore:    score,
 		Signals:         signals,
 	}, true
@@ -691,6 +759,7 @@ func processLine(harness string, raw []byte, acc *sessionAcc) {
 	switch rec.Type {
 	case "USER_INPUT":
 		acc.userTurns++
+		acc.setFirstPrompt(rec.Content)
 		return
 	case "PLANNER_RESPONSE":
 		acc.assistantTurns++
@@ -700,7 +769,7 @@ func processLine(harness string, raw []byte, acc *sessionAcc) {
 				continue
 			}
 			total++
-			if isEditTool(tc.Name) {
+			if isEditTool(tc.Name) || isShellOrEvalEdit(tc.Name, tc.Args) {
 				edits++
 			}
 			extractPathsFromArgsRaw(tc.Args, acc)
@@ -751,12 +820,13 @@ func processLine(harness string, raw []byte, acc *sessionAcc) {
 		case "message":
 			if p.Role == "user" {
 				acc.userTurns++
+				acc.setFirstPrompt(p.Content)
 			} else if p.Role == "assistant" {
 				acc.assistantTurns++
 			}
 		case "custom_tool_call", "function_call":
 			edits := 0
-			if isEditTool(p.Name) || (strings.EqualFold(p.Name, "exec") && isCodexExecEdit(p.Input)) {
+			if isEditTool(p.Name) || isShellOrEvalEdit(p.Name, p.Input) {
 				edits = 1
 			}
 			acc.recordTurnTools(1, edits)
@@ -792,6 +862,7 @@ func processLine(harness string, raw []byte, acc *sessionAcc) {
 			}
 			if !hasToolResult {
 				acc.userTurns++
+				acc.setFirstPrompt(m.Content)
 			}
 		case "assistant":
 			acc.assistantTurns++
@@ -802,7 +873,11 @@ func processLine(harness string, raw []byte, acc *sessionAcc) {
 					for _, b := range blocks {
 						if b.Type == "tool_use" || b.Type == "toolCall" {
 							total++
-							if isEditTool(b.Name) {
+							payload := b.Arguments
+							if len(payload) == 0 {
+								payload = b.Input
+							}
+							if isEditTool(b.Name) || isShellOrEvalEdit(b.Name, payload) {
 								edits++
 							}
 						}
@@ -835,13 +910,94 @@ func extractPathsFromArgsRaw(raw json.RawMessage, acc *sessionAcc) {
 	}
 }
 
-func isCodexExecEdit(input json.RawMessage) bool {
-	if len(input) == 0 {
+func extractPromptText(raw json.RawMessage) string {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 {
+		return ""
+	}
+	if trimmed[0] == '"' {
+		var s string
+		if json.Unmarshal(trimmed, &s) == nil {
+			return strings.TrimSpace(s)
+		}
+		return ""
+	}
+	if trimmed[0] == '[' {
+		var blocks []contentBlock
+		if json.Unmarshal(trimmed, &blocks) == nil {
+			var parts []string
+			for _, b := range blocks {
+				if (b.Type == "text" || b.Type == "input_text" || b.Type == "") && strings.TrimSpace(b.Text) != "" {
+					parts = append(parts, strings.TrimSpace(b.Text))
+				}
+			}
+			return strings.TrimSpace(strings.Join(parts, " "))
+		}
+	}
+	return ""
+}
+
+func isShellOrEvalTool(name string) bool {
+	switch strings.ToLower(strings.TrimSpace(name)) {
+	case "exec", "bash", "sh", "shell", "shell_command", "run_command", "eval", "python", "python3":
+		return true
+	default:
 		return false
 	}
-	for _, m := range codexExecEditMarkers {
+}
+
+func isShellOrEvalEdit(toolName string, input json.RawMessage) bool {
+	if len(input) == 0 || !isShellOrEvalTool(toolName) {
+		return false
+	}
+	for _, m := range shellEditMarkers {
 		if bytes.Contains(input, m) {
 			return true
+		}
+	}
+	if bytes.Contains(input, []byte("cat <<")) && (bytes.Contains(input, []byte(" > ")) || bytes.Contains(input, []byte(" >> ")) || bytes.Contains(input, []byte(">"))) {
+		return true
+	}
+	if bytes.Contains(input, []byte("open(")) &&
+		(bytes.Contains(input, []byte("'w'")) || bytes.Contains(input, []byte(`\"w\"`)) ||
+			bytes.Contains(input, []byte("'a'")) || bytes.Contains(input, []byte(`\"a\"`))) {
+		return true
+	}
+	return false
+}
+
+func isReadOnlySession(path, firstPrompt string, editCalls int) bool {
+	if editCalls > 0 {
+		return false
+	}
+	prompt := strings.ToLower(strings.TrimSpace(firstPrompt))
+	for _, p := range explicitReadOnlyPhrases {
+		if strings.Contains(prompt, p) {
+			return true
+		}
+	}
+
+	base := strings.ToLower(strings.TrimSuffix(filepath.Base(path), filepath.Ext(path)))
+	for _, w := range writeIntentPhrases {
+		if strings.Contains(prompt, w) {
+			return false
+		}
+	}
+	for _, w := range []string{"fix", "impl", "edit", "write", "build", "refactor"} {
+		if strings.Contains(base, w) {
+			return false
+		}
+	}
+	for _, r := range reviewFramingPhrases {
+		if strings.Contains(prompt, r) {
+			return true
+		}
+	}
+	if !strings.HasPrefix(base, "rollout-") && base != "transcript" {
+		for _, r := range []string{"review", "audit", "explore", "research"} {
+			if strings.Contains(base, r) {
+				return true
+			}
 		}
 	}
 	return false
@@ -863,16 +1019,18 @@ func isEditTool(name string) bool {
 	return strings.Contains(n, "apply_edits") || strings.Contains(n, "apply_patch") || strings.Contains(n, "write_to_file")
 }
 
-func computeSignals(acc *sessionAcc) ([]string, int) {
+func computeSignals(acc *sessionAcc, readOnly bool) ([]string, int) {
 	var signals []string
 	score := acc.toolErrors*2 + acc.abortedTurns*5
-	if acc.maxNoEditStreak >= ThrashStreakMin {
-		signals = append(signals, "exploration_thrash")
-		score += (acc.maxNoEditStreak - ThrashStreakMin + 1) * 2
-	}
-	if acc.toolCalls >= ZeroEditLongRunMin && acc.editCalls == 0 {
-		signals = append(signals, "zero_edit_long_run")
-		score += 5
+	if !readOnly {
+		if acc.maxNoEditStreak >= ThrashStreakMin {
+			signals = append(signals, "exploration_thrash")
+			score += (acc.maxNoEditStreak - ThrashStreakMin + 1) * 2
+		}
+		if acc.toolCalls >= ZeroEditLongRunMin && acc.editCalls == 0 {
+			signals = append(signals, "zero_edit_long_run")
+			score += 5
+		}
 	}
 	if acc.toolErrors >= HighToolErrorsMin {
 		signals = append(signals, "high_tool_errors")

@@ -49,6 +49,24 @@ type DiscoverResult struct {
 	Available int        `json:"available"`
 }
 
+func isAntigravityEnv(getenv func(string) string) bool {
+	if getenv("ANTIGRAVITY_AGENT") != "" ||
+		getenv("ANTIGRAVITY_CONVERSATION_ID") != "" ||
+		getenv("ANTIGRAVITY_APP_DATA_DIR") != "" ||
+		getenv("ANTIGRAVITY_LS_ADDRESS") != "" ||
+		getenv("AGY_PLUGIN_ROOT") != "" ||
+		getenv("AGY_REQUIRE_AUTHENTICATED_UI_BOOTSTRAP") != "" {
+		return true
+	}
+	for _, key := range []string{"PLUGIN_DATA", "PLUGIN_ROOT"} {
+		v := strings.ToLower(filepath.ToSlash(strings.TrimSpace(getenv(key))))
+		if strings.Contains(v, "/.gemini/antigravity") || strings.Contains(v, "/.gemini/config/plugins") {
+			return true
+		}
+	}
+	return false
+}
+
 // DetectSelf identifies the currently running host harness from explicit override or runtime env vars.
 func DetectSelf(explicit string, getenv func(string) string) string {
 	if strings.TrimSpace(explicit) != "" {
@@ -61,7 +79,7 @@ func DetectSelf(explicit string, getenv func(string) string) string {
 		getenv = os.Getenv
 	}
 	switch {
-	case getenv("ANTIGRAVITY_AGENT") != "" || getenv("ANTIGRAVITY_CONVERSATION_ID") != "":
+	case isAntigravityEnv(getenv):
 		return "antigravity"
 	case getenv("CLAUDECODE") != "" || getenv("CLAUDE_CODE_ENTRYPOINT") != "":
 		return "claude"
