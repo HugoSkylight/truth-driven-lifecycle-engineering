@@ -44,6 +44,8 @@ jobs:
 
       - name: Run full verification
         run: |
+          npm install -g @ast-grep/cli
+          ast-grep --version
           test -z "$(gofmt -l .)"
           go vet ./...
           go test -count=1 ./...
