@@ -26,7 +26,7 @@ git log <fixed-point>..HEAD --oneline
 ## 2. 来源与派发
 
 - Spec 来源按序查找本变更所属 Issue/MR/Plan Unit（MR 树按 Plan `Delivery carrier` 的 Scope 指针与 `Delivery DAG` 认领的全部检查）、调用方显式给出的路径、已接受的 L4 Contract（`UML classDiagram <<seam>>`、`stateDiagram-v2`、`sequenceDiagram` 与 `E2E-*`/`FT-*`/`PBT-*` 账本）及对应 L2 `US-NNNN/AC-XX`（与 `EX-XX`），命中即止；所选来源内出现的 Contract/账本/AC/EX 指针随来源一并读取。三者都不存在时返回 `no spec available`，不得由实现反推需求。
-- 仓库约束与评审维度：读取目标文件最近的 `AGENTS.md` 与项目评审维度表 [review rubric](references/review-rubric.md)；机械门禁已覆盖的格式、注释与规模阈值不重复报告。
+- 仓库约束与评审维度：读取目标文件最近的 `AGENTS.md`；仅当 diff 涉及清退/删除能力或前端样式面、或需核对完整 6 维评分表时再按需读取 [review rubric](references/review-rubric.md)；机械门禁已覆盖的格式、注释与规模阈值不重复报告。
 
 **模型准入规则**：评审只允许派发独立的高阶推理评审模型（按 [能力适配](../truth-mode/references/capabilities.md) 的 `review` 绑定执行；具体模型绑定只放在当前宿主的个人配置 `ssot-models.md` 中，路径见 `<ssotctl> setup check` 的 `paths.models`，不以低阶模型凑数）。将固定 base、`base...HEAD` 完整三点 diff、命中的 Spec 来源与近端 `AGENTS.md` 传递给独立评审上下文；宿主不支持独立子代理时在结论中如实披露 `inline fallback`。
 
@@ -51,6 +51,8 @@ git log <fixed-point>..HEAD --oneline
 ## 4. 汇总与边界
 
 逐项返回 `file:line or hunk`、`[blocker|should|nit] finding`、`spec_or_rule_quote` 与 `disposition`（`fixed` / `dismissed` / `escalated`）；无发现时返回 `clean` 并写明固定 base、diff 范围与评审模型。结果只写进 Issue/MR 评论，不在仓库或 MR 正文建立固化的 Review 记录。
+- **输出预算**：无 `blocker`/`should` 时直接判 `clean`，禁写逐条规格符合长表或精简度自证段，仅输出「结论 + 固定范围 + 未运行检查 + 拒绝扩面的 `nit` 一行摘要」（总长 ≤15 行）；有发现时直列发现项、定位、证据级与最小复现命令，不写过场白。
+- **只读沙箱止损**：测试命令因只读沙箱或无缓存权限首次失败后立即标记 `NOT_RUN` 并给出本地复跑命令，不再重试同类命令。
 - 传入 PR 号、URL 或分支名只选择评审范围，不授予切换工作树或修改代码的权限。
 - 不外送源码给外部模型或 peer；需要跨模型评审时先按 `ship-workflow` 的 interaction gates
   取得针对具体接收方与范围的授权。

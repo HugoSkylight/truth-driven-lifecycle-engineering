@@ -8,7 +8,7 @@ description: >
 
 # Truth Mode
 
-TDLE 统一入口。先读最近的 `AGENTS.md`，用户指令优先。事实归 L1–L4 owner，门禁与验证归 [`implement`](../implement/SKILL.md)，提交与硬确认门归 [`ship-workflow`](../ship-workflow/SKILL.md)。反引号原则名对应 [`../engineering-principles/principles/<slug>.md`](../engineering-principles/SKILL.md)，按需深读。
+TDLE 统一入口。先读最近的 `AGENTS.md`，用户指令优先。事实归 L1–L4 owner，门禁与验证归 [`implement`](../implement/SKILL.md)，提交与硬确认门归 [`ship-workflow`](../ship-workflow/SKILL.md)。反引号原则名对应 [`../engineering-principles/principles/<slug>.md`](../engineering-principles/SKILL.md)（仅遇真实两难时按需深读 0–2 篇，严禁批量扫读）。
 
 ## 1. 当前环节与事实归属
 

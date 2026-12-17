@@ -9,7 +9,7 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 
 ## Authority and entry
 
-必读 [`truth-mode`](../truth-mode/SKILL.md)；进入提交/PR/MR 写操作读 [`ship-workflow`](../ship-workflow/SKILL.md)；开工、诊断或 resume 前按 [工程原则](../engineering-principles/SKILL.md) 匹配触发原则（委派时传递适用原则指针）。
+已从 [`truth-mode`](../truth-mode/SKILL.md) 路由进入时无需重读；仅在进入提交/PR/MR 写操作时读 [`ship-workflow`](../ship-workflow/SKILL.md)；仅在遇到架构/并发/状态机两难时按需查 [工程原则](../engineering-principles/SKILL.md) 最多 1–2 条，**不在开工前批量扫读原则表**。
 
 - **定位输入**：必须定位到具体 Unit/Task 与有效 Contract 路径（无“省略即全仓审计”默认路径）。单 Unit 免 Plan 直认领（见 [`to-plan`](../to-plan/SKILL.md#establish-the-baseline)）跳过 Parent Plan 与 `plan frontier`；多 Unit Parent Plan、MR 树或 `plan=<iid>` guided 模式单跳读取 [plan-orchestration.md](references/plan-orchestration.md)。
 - **无契约旧仓 / 极简任务**：尚无 `docs/contracts/` 的存量小修或排障可先走 [`bug-fix`](../engineering-playbooks/playbooks/bug-fix.md)，或按 [全场景渐进接入指南](../truth-mode/references/adoption.md) 先立单份 Contract-First 契约再入本 Skill。
@@ -40,10 +40,10 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 
 1. **Red-first**：落地认领检查并观测因行为缺口变红。
 2. **行为层收绿**：写最小生产实现，跑绿认领的 `FT/PBT` 与可在当前 target 实跑的 `E2E`。
-3. **本地简化（`/deslop` / [`unslop (code)`](../unslop/references/code.md#档-1增量-diff-局部简化原地行为保持)）**：每轮实质代码变更收绿后由当前执行者本地直接清理死分支、复用 helper、删冗余注释与冗余测试，不另派子代理；返修轮只传本轮增量范围；主控亲自复核 diff 与三维度结论。
+3. **本地轻量自检**：收绿后由当前执行者直接复查 diff，清理死分支、冗余包装、多余注释与冗余测试，不另派子代理；仅当 diff 跨多模块较复杂或需存量反补丁债体检时再按需读取 [`unslop (code)`](../unslop/references/code.md#档-1增量-diff-局部简化原地行为保持)。
 4. **复跑受影响检查**：重跑认领测试与编译（含受影响平台交叉编译）。
 5. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）、`<ssotctl> readiness --verify-implementation` 及[变更验证](references/validation.md#gate-命令清单)命中的门禁（未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时跑正式变异。
-6. **单轮独立高阶评审（[`code-review`](../code-review/SKILL.md)）**：Direct MR 在门禁与变异全绿后派 **1 次**独立高阶评审（MR 树 Unit 跳过，留根 MR 整审）；只修确认属实的 `blocker`/`should`，`nit` 写理由 `dismissed`；修复后对增量走第 3 步 `unslop (code)` 并复验即收口，不循环多轮复审；仅 `blocker` 分歧未决或重写跨模块核心状态机时升级 [`council`](../truth-mode/workflows/council.md) / [`interrogate`](../truth-mode/workflows/interrogate.md)。
+6. **按风险分级评审**：单仓需求明确且测试/CI 门禁全绿的常规改动，直接交确定性测试与 CI 兜底收口，**不强行跳读 [`code-review`](../code-review/SKILL.md) 或另派评审子代理**；仅当改动触及跨模块契约、高危安全/并发状态机、MR 树根 MR 收口或用户明确要求评审时，派 **1 次**独立高阶评审（只修确认属实的 `blocker`/`should`，`nit` 写理由 `dismissed`，修复后复验即收口，不循环多轮；分歧未决升级 [`council`](../truth-mode/workflows/council.md) / [`interrogate`](../truth-mode/workflows/interrogate.md)）。
 7. **提交与看护**：按 [`ship-workflow`](../ship-workflow/SKILL.md) 同步 target、提交与开 MR（描述按 [submit.md](../ship-workflow/references/submit.md) 写清问题、边界、风险与三层 Proof），按 [babysit](../engineering-playbooks/playbooks/babysit.md) 看护至 merge-ready 停步；获合入授权后合入并回读祖先可达性；需体验验收交 [`ux-acceptance`](../ux-acceptance/SKILL.md)，收尾可调 [`retro`](../retro/SKILL.md)。
 
 ### 正式变异测试
