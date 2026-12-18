@@ -6,11 +6,11 @@
 
 [English](README.md) | 简体中文
 
-**TDLE（事实驱动生命周期开发工程）** 是面向 AI-Native 软件工程时代、对标传统 SDLC 的研发治理体系与执行工具链。
+**TDLE（Truth-Driven Lifecycle Engineering，事实驱动生命周期开发工程）** 是一套开源、零锁定的 **Spec-Driven Development（SDD，规范驱动开发）** 与 AI 工程治理体系，原生适配 **Claude Code、OpenAI Codex、OpenCode** 等多 Agent 编码宿主，面向 AI-Native 软件工程时代对标传统 SDLC。
 
 传统 SDLC 假设需求、架构、代码与测试由同一批工程师长期共享隐含上下文；当编码代理成为主力执行者后，四类系统性退化会迅速放大：跨会话隐含上下文丢失、设计文档与实现漂移、Agent 用空壳/永真断言凑“假绿”过门禁，以及 `AGENTS.md` 在历次事故后只增不减地堆成冲突补丁集。
 
-TDLE 用清晰归属的分层真源（SSOT）替代口头叮嘱，遵循**零反向依赖原则**（不强迫业务仓在 CI 安装插件或写私有配置），通过 GitHub Releases 公开分发预编译跨平台本地协同运行时 `ssotctl` 与可选独立中立契约检查器 [`tools/ssot-lint/`](tools/ssot-lint/)，配套 **16 个闭集技能**、**31 条工程判断原则**与 **12 套执行剧本**。
+TDLE 用清晰归属的分层真源（SSOT）替代口头叮嘱，遵循**零反向依赖原则**（不强迫业务仓在 CI 安装插件或写私有配置），通过 GitHub Releases 公开分发预编译跨平台本地协同运行时 `ssotctl` 与可选独立中立契约检查器 [`tools/ssot-lint/`](tools/ssot-lint/)，配套 **16 个闭集技能**、**31 条工程判断原则**与 **12 套执行剧本**。随时卸载 TDLE，业务仓库依然 100% 独立构建并通过 CI。
 
 ---
 
@@ -21,6 +21,23 @@ TDLE 用清晰归属的分层真源（SSOT）替代口头叮嘱，遵循**零反
 - **编译级反假绿（Anti-Fake-Green）**：L4 契约强制声明 `Reject:` 被拦截错误实现，并由测试代码中的 `@covers(...)` 反向认领；`ssot-lint` 基于 Go `go/ast` 与 `ast-grep` 静态拦截漏认领检查、空函数/无断言壳测试、无条件跳过测试，以及缺少原生属性测试框架锚点（`rapid` / `hypothesis` / `fast-check` / `proptest!`）的假 PBT。
 - **无状态多 Harness ACP 异族调度（`ssotctl peer`）**：实时 `probe` 本机可用编码宿主（Claude Code、Codex、OpenCode、Antigravity、Gemini、OMP 及自定义 ACP 对端），按**实际生效模型家族**排除同族自审，并通过 TOFU 信任、ACP 权限拦截与独立 `git worktree` 强制隔离。
 - **负熵自进化复盘（`retro` Dreaming + Holdout RSI）**：并发扫描跨宿主本地会话日志（`ssotctl retro sessions`）提取探索空转与报错摩擦信号，优先执行规则减法（`PRUNE` 删陈旧、`MERGE` 合重复、`PROMOTE` 升格为静态检查并删原散文、`TUNE` 调预算），且强制配齐 `Trigger + Holdout` 留出样本防止提示词过拟合。
+
+---
+
+## TDLE 与主流 Spec-Driven Development（SDD）框架对比
+
+当前开源社区的 **GitHub Spec Kit**、**BMAD-METHOD** 与 **OpenSpec** 各自解决了 AI 编码工作流中的不同切面。**TDLE** 专注于生产级仓库（新仓与存量老仓兼顾）的**零反向依赖治理、机械反假绿门禁、跨模型族独立评审与长期规则减法进化**。
+
+| 对比维度 | **TDLE** | **GitHub Spec Kit** | **BMAD-METHOD** | **OpenSpec** |
+| :--- | :--- | :--- | :--- | :--- |
+| **核心理念** | 渐进式 4 档 SSOT 治理 + 机械验真 | 标准化线性流水线（宪法 → 规范 → 计划 → 任务） | 拟人化多角色敏捷团队模拟（PM / 架构师 / 开发 / QA） | 轻量级增量变更驱动（Propose → Apply → Archive） |
+| **存量老项目接入** | **档 A 零文档起步**，或 **档 B 单模块 1 份契约**，按复杂度再升档 | 中等，更偏向新项目或结构化新特性 | 仪式感较重，小修小补启动成本高 | **极低摩擦**，专为存量代码增量迭代设计 |
+| **仓库与 CI 耦合度** | **零反向依赖**（删掉插件仓库 100% 独立通过 CI；`ssot-lint` 独立中立可选） | 仓内需维护模板与流程产物 | 仓内需维护多角色提示词与完整敏捷文档 | 仓内维护轻量变更/归档目录 |
+| **防“假绿测试”能力** | **机械 AST 门禁（`ssot-lint`）**：拦截未认领 `@covers`、无断言空壳测试、伪 PBT | 依赖 Prompt 审阅与分析循环 | 依赖 QA 角色 Agent 复核 | 依赖 Agent 对照变更自查 |
+| **跨模型独立评审** | **原生支持（`ssotctl peer`）**：实时探测多宿主并自动排除同族模型自审 | 需人工切换 | 多 Persona（默认常跑在同模型上） | 需人工切换 |
+| **规则膨胀治理** | **负熵进化（`retro`）**：索引跨宿主日志，优先 `PRUNE/PROMOTE` 删减规则 + 留出集校验 | 静态 `constitution.md`（人工维护） | 大量角色规范文档（人工维护） | 通过归档控制活跃增量体积 |
+| **上线后真机体验验收** | **内置（`ux-acceptance`）**：5–10 个隔离 Persona 真机浏览器走查 + 可视化 HTML 报告 | 无 | 无 | 无 |
+| **最适合场景** | 生产级 Monorepo、高可靠服务、需要根治规范漂移与测试作弊的团队 | 需要统一、清晰 Spec 模板流水线的团队 | 希望完整复刻企业级 PRD/敏捷流程的大团队 | 追求极简开销的个人开发者或快速迭代团队 |
 
 ---
 
@@ -290,6 +307,22 @@ ssot-lint version
 ```
 
 </details>
+
+---
+
+## 常见问题（FAQ）
+
+### 什么是 Truth-Driven Lifecycle Engineering（TDLE）？
+Truth-Driven Lifecycle Engineering（TDLE，事实驱动生命周期开发工程）是一套开源的 Spec-Driven Development（SDD）与 AI 工程治理体系，适配 Claude Code、OpenAI Codex、OpenCode 等多编码宿主。它通过渐进式四档 SSOT 契约、纯 Go 本地多宿主运行时（`ssotctl`）以及可选的独立 AST 检查器（`ssot-lint`），根治跨会话失忆、规范漂移、空壳“假绿”测试与 `AGENTS.md` 规则膨胀。
+
+### 接入 TDLE 会锁死业务仓库或 CI 流水线吗？
+不会。TDLE 严格遵循**零反向依赖原则**：业务仓库无需在 CI 安装 TDLE、无需在 `AGENTS.md` 硬编码插件名，也不强制维护私有配置文件。需要多契约强闭合校验的团队可按需在 CI 中独立引入中立二进制 `ssot-lint`，或完全沿用语言原生 Linter 与测试套件。
+
+### 存量老项目（Brownfield）没有文档，可以直接用 TDLE 吗？
+可以。TDLE 支持四档渐进接入：老项目可以从**档 A（零新增文档）**当天起步，直接使用 `clarity`、`engineering-playbooks`、`unslop` 和 `code-review`；也可以用**档 B（Contract-First）**只为单个高危模块补 1 份黑盒 L4 契约，完全不必停产补历史文档债。
+
+### TDLE 如何阻止 AI Agent 写出“假绿”空壳测试？
+L4 契约强制为每条检查声明 `Reject:` 失败防线，并要求真实测试通过 `@covers(<contract>/<ID>)` 反向认领。独立工具 `ssot-lint` 通过 Go `go/ast` 与 `ast-grep` 对测试代码做静态检查，一旦发现漏认领检查、无断言空壳测试、无条件跳过或缺少原生属性测试框架（`rapid` / `hypothesis` / `fast-check` / `proptest!`）的伪 PBT，直接阻断 CI。
 
 ---
 

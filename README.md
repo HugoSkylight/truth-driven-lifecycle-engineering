@@ -6,11 +6,11 @@
 
 English | [简体中文](README.zh-CN.md)
 
-**TDLE** is an AI-native software engineering governance framework and execution toolkit designed as a structural counterpart to traditional SDLC.
+**Truth-Driven Lifecycle Engineering (TDLE)** is an open-source, zero-lock-in **Spec-Driven Development (SDD)** and AI engineering governance framework for **Claude Code, OpenAI Codex, OpenCode, and multi-agent coding workflows**—designed as a structural counterpart to traditional SDLC.
 
 Traditional SDLC assumes the same human team holds implicit context across requirements, architecture, code, and tests. When coding agents become primary executors, four failure modes compound rapidly: implicit context vanishes between sessions, specs drift from implementation, agents pass gates with hollow or tautological tests ("fake green"), and `AGENTS.md` files accumulate conflicting prose patches over time.
 
-TDLE replaces prose wishful thinking with explicit Single-Source-of-Truth (SSOT) ownership, **zero reverse dependency** on your repository, a pure-Go local multi-harness runtime (`ssotctl`), an optional standalone multi-language contract and anti-hollow-test verifier ([`tools/ssot-lint/`](tools/ssot-lint/)), and a closed set of **16 lifecycle skills**, **31 engineering principles**, and **12 execution playbooks**.
+TDLE replaces prose wishful thinking with explicit Single-Source-of-Truth (SSOT) ownership, **zero reverse dependency** on your repository, a pure-Go local multi-harness runtime (`ssotctl`), an optional standalone multi-language contract and anti-hollow-test verifier ([`tools/ssot-lint/`](tools/ssot-lint/)), and a closed set of **16 lifecycle skills**, **31 engineering principles**, and **12 execution playbooks**. Delete TDLE anytime and your repository continues to build and pass CI 100% independently.
 
 ---
 
@@ -21,6 +21,23 @@ TDLE replaces prose wishful thinking with explicit Single-Source-of-Truth (SSOT)
 - **Mechanical Anti-Fake-Green**: Contracts declare explicit `Reject:` failure candidates and reverse-claim real tests via `@covers(...)`. `ssot-lint` uses Go `go/ast` and `ast-grep` to block unclaimed checks, assertion-free shell tests, unconditional skips, and fake property-based tests lacking native PBT runners (`rapid`, `hypothesis`, `fast-check`, `proptest!`).
 - **Stateless Multi-Harness ACP Dispatch (`ssotctl peer`)**: Probes installed agent harnesses in real time (`claude`, `codex`, `opencode`, `antigravity`, `gemini`, `omp`, custom ACP peers), excludes same-model-family self-review based on the live active model, and enforces TOFU trust plus read-only or isolated `git worktree` boundaries.
 - **Negative-Entropy Harness Evolution (`retro` Dreaming + Holdout RSI)**: Indexes cross-harness local session logs (`ssotctl retro sessions`) for exploration thrash and tool friction, prioritizes rule subtraction (`PRUNE` / `MERGE` / `PROMOTE` to lint and delete prose / `TUNE`), and requires `Trigger + Holdout` validation to prevent prompt overfitting.
+
+---
+
+## How TDLE Compares to Other Spec-Driven Development (SDD) Frameworks
+
+Spec-Driven Development frameworks such as **GitHub Spec Kit**, **BMAD-METHOD**, and **OpenSpec** each address different parts of the AI coding workflow. **TDLE** focuses on **zero-lock-in production governance, mechanical anti-fake-green verification, cross-model peer review, and long-term rule hygiene** across both brownfield and greenfield codebases.
+
+| Dimension | **TDLE** | **GitHub Spec Kit** | **BMAD-METHOD** | **OpenSpec** |
+| :--- | :--- | :--- | :--- | :--- |
+| **Core Philosophy** | Progressive 4-tier SSOT governance + mechanical verification | Structured linear pipeline (`Constitution → Spec → Plan → Tasks`) | Enterprise multi-agent agile simulation (PM / Architect / Dev / QA) | Lightweight, change-centric delta specs (`Propose → Apply → Archive`) |
+| **Brownfield / Legacy Entry** | **Tier A (0 docs)** or **Tier B (1 module contract)**; scales to `L1–L4` only when needed | Medium; best suited for greenfield or structured new features | High ceremony; upfront PRD / role setup is heavy for small fixes | **Very low friction**; built specifically for iterative brownfield deltas |
+| **Repo & CI Coupling** | **Zero Reverse Dependency** (repo builds & passes CI without TDLE; optional neutral `ssot-lint`) | Markdown templates + CLI workflow artifacts in repo | Role prompts and agile tracking artifacts in repo | Lightweight delta & archive directories in repo |
+| **Anti-Fake-Green Verification** | **Mechanical AST linting (`ssot-lint`)**: blocks unclaimed `@covers`, assertion-free tests, fake PBT | Prompt-guided review & analyze loops | Role-based QA agent review | Agent self-check against change delta |
+| **Cross-Model Review** | **Native (`ssotctl peer`)**: live ACP/CLI probe, auto-excludes same-model-family self-review | Single-host / manual | Multi-persona (often same underlying model unless manually wired) | Single-host / manual |
+| **Rule Bloat / Context Hygiene** | **Negative-entropy `retro`**: cross-harness log mining + `PRUNE / PROMOTE` + Holdout check | Static `constitution.md` (manual maintenance) | Comprehensive role docs (manual maintenance) | Archiving keeps active delta small |
+| **Post-Deploy UX Verification** | **Built-in (`ux-acceptance`)**: 5–10 isolated Personas in real browsers + HTML visual report | Not built-in | Not built-in | Not built-in |
+| **Best Fit** | Production monorepos, high-reliability services, and teams preventing spec drift & test gaming | Teams wanting a clean, standardized spec-to-task template pipeline | Large enterprise teams mirroring full agile Scrum/PRD ceremonies | Solo devs or fast-moving teams wanting minimal-overhead change specs |
 
 ---
 
@@ -96,6 +113,8 @@ classDiagram
 |---|---|---|---|
 | `PBT-01` | `INV-01` | Any integer `amount <= 0` | `OrderService.create(amount)` rejects and ledger length stays unchanged |
 ````
+
+> **Parser Note**: `ssot-lint` currently validates the three structural section headings (`## 1. 契约边界`, `## 2. 设计图`, `## 3. 验证账本`) and `### 不变量与禁止漂移` as fixed canonical anchors, while contract prose, Mermaid diagrams, ledger rules, and test code can be written entirely in English.
 
 **2. Claim ledger entries directly from real tests (`tests/test_orders.py`):**
 
@@ -290,6 +309,22 @@ ssot-lint version
 ```
 
 </details>
+
+---
+
+## Frequently Asked Questions
+
+### What is Truth-Driven Lifecycle Engineering (TDLE)?
+Truth-Driven Lifecycle Engineering (TDLE) is an open-source Spec-Driven Development (SDD) and software engineering governance framework for AI coding agents such as Claude Code, OpenAI Codex, and OpenCode. It combines progressive 4-tier SSOT contracts, a pure-Go local multi-harness runtime (`ssotctl`), and an optional standalone AST verifier (`ssot-lint`) to prevent context loss, spec drift, hollow "fake green" tests, and `AGENTS.md` rule bloat.
+
+### Does TDLE lock in my repository or CI pipeline?
+No. TDLE enforces **Zero Reverse Dependency**: consumer repositories do not need TDLE installed in CI, do not hardcode TDLE in `AGENTS.md`, and do not require proprietary config files. Teams adopting multi-contract verification can optionally run the standalone, agent-agnostic `ssot-lint` binary in CI, or rely purely on native language linters and test suites.
+
+### Can I use TDLE on an existing brownfield codebase?
+Yes. TDLE is designed for progressive adoption across 4 tiers. You can start at **Tier A** with zero new documentation (using `clarity`, `engineering-playbooks`, `unslop`, and `code-review` immediately), or **Tier B** by adding a single black-box L4 contract (`docs/contracts/<slug>-contract.md`) for one high-risk legacy module without documenting the rest of the repository.
+
+### How does TDLE stop AI agents from writing hollow ("fake green") tests?
+TDLE contracts declare explicit `Reject:` failure scenarios and require real tests to claim them via `@covers(<contract>/<ID>)`. The standalone `ssot-lint` tool statically inspects Go (`go/ast`) and TypeScript/JavaScript/Python/Rust (`ast-grep`) test files to fail CI on unclaimed checks, assertion-free tests, unconditional skips, or fake property-based tests missing native PBT runners (`rapid`, `hypothesis`, `fast-check`, `proptest!`).
 
 ---
 
