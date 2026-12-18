@@ -3,6 +3,8 @@ node_modules/
 
 # Build artifacts
 cli/dist/
+site/.vitepress/cache/
+site/.vitepress/dist/
 *.exe
 /ssotctl
 /cli/ssotctl

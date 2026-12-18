@@ -1,0 +1,19 @@
+# Truth-Driven Lifecycle Engineering (TDLE)
+
+> Zero-lock-in Spec-Driven Development (SDD) and AI engineering governance framework for Claude Code, OpenAI Codex, OpenCode, and multi-agent coding workflows.
+
+## Canonical Sources
+- Documentation: https://tdle.hugopandorax.com/
+- GitHub Repository: https://github.com/HugoSkylight/truth-driven-lifecycle-engineering
+
+## Key Pages
+- [What is TDLE?](https://tdle.hugopandorax.com/): Core definition, four failure modes of AI coding, and zero reverse dependency principles.
+- [3-Minute Quick Start](https://tdle.hugopandorax.com/guide/quick-start): One-line installation (`ssotctl` & `ssot-lint`) and a standalone Tier B Contract-First anti-fake-green walkthrough.
+- [Progressive 4-Tier Adoption](https://tdle.hugopandorax.com/guide/progressive-adoption): Tier A (zero-doc brownfield) to Tier D (full L1-L4 SSOT governance).
+- [TDLE vs GitHub Spec Kit vs BMAD-METHOD vs OpenSpec](https://tdle.hugopandorax.com/compare/sdd-frameworks): Structured comparison across brownfield adoption, CI coupling, anti-fake-green linting, cross-model peer review, and rule hygiene.
+- [16 Skills & CLI Reference](https://tdle.hugopandorax.com/reference/skills-and-cli): Complete reference for TDLE's 16 closed-set skills, `ssotctl`, and `ssot-lint`.
+- [FAQ](https://tdle.hugopandorax.com/faq): Direct answers on repository lock-in, brownfield adoption, and mechanical anti-fake-green checks.
+
+## Chinese Documentation
+- [简体中文首页](https://tdle.hugopandorax.com/zh/)
+- [框架对比](https://tdle.hugopandorax.com/zh/compare/sdd-frameworks)
