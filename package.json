@@ -1,14 +1,13 @@
 {
   "name": "truth-driven-lifecycle-engineering",
   "version": "1.0.4",
-  "private": true,
   "type": "module",
   "main": ".opencode/plugins/tdle.js",
   "bin": {
     "ssotctl": "./bin/ssotctl.mjs"
   },
   "description": "Truth-Driven Lifecycle Engineering (TDLE) — AI-Native counterpart to SDLC: zero-reverse-dependency lifecycle governance, 16 skills, local Go ssotctl runtime, and optional standalone ssot-lint",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "repository": {
     "type": "git",
     "url": "https://github.com/HugoSkylight/truth-driven-lifecycle-engineering.git"
@@ -30,11 +29,14 @@
   "files": [
     "bin/",
     "hooks/",
+    "scripts/",
     "skills/",
     ".claude-plugin/",
     ".codex-plugin/",
     ".agents/",
     ".opencode/",
+    "LICENSE",
+    "NOTICE.md",
     "README.md"
   ],
   "scripts": {

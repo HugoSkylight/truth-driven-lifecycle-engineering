@@ -1,48 +1,104 @@
-name: Release ssotctl
+name: Release
 
 on:
   push:
+    branches:
+      - main
     tags:
       - "v*"
+  workflow_dispatch:
+    inputs:
+      force_upload:
+        description: "Re-build and overwrite release assets even if release v<version> already exists"
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: tdle-public-release
+  cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
   release:
-    name: Build & Publish GitHub Release
+    name: Build & Publish Public Binaries
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
-        with:
-          go-version-file: go.mod
-          cache: true
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
 
-      - name: Verify tag matches manifest versions
+      - name: Resolve manifest version & check existing GitHub Release
+        id: check
         env:
-          TAG: ${{ github.ref_name }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          FORCE_UPLOAD: ${{ inputs.force_upload || 'false' }}
         run: |
-          node -e '
+          VERSION="$(node -e '
             const fs = require("node:fs");
-            const expected = process.env.TAG.replace(/^v/, "");
-            for (const p of ["package.json", ".claude-plugin/plugin.json", ".codex-plugin/plugin.json"]) {
-              const actual = JSON.parse(fs.readFileSync(p, "utf8")).version;
-              if (actual !== expected) {
-                console.error(`${p} version ${actual} does not match tag ${process.env.TAG}`);
+            const pkg = JSON.parse(fs.readFileSync("package.json", "utf8")).version;
+            const claude = JSON.parse(fs.readFileSync(".claude-plugin/plugin.json", "utf8")).version;
+            const market = JSON.parse(fs.readFileSync(".claude-plugin/marketplace.json", "utf8")).plugins[0].version;
+            const codex = JSON.parse(fs.readFileSync(".codex-plugin/plugin.json", "utf8")).version;
+            if (!/^\d+\.\d+\.\d+$/.test(pkg)) {
+              console.error(`Invalid semver in package.json: ${pkg}`);
+              process.exit(1);
+            }
+            for (const [label, actual] of [
+              [".claude-plugin/plugin.json", claude],
+              [".claude-plugin/marketplace.json", market],
+              [".codex-plugin/plugin.json", codex],
+            ]) {
+              if (actual !== pkg) {
+                console.error(`${label} version ${actual} does not match package.json version ${pkg}`);
                 process.exit(1);
               }
             }
-          '
+            if (process.env.REF_TYPE === "tag" && process.env.REF_NAME !== `v${pkg}`) {
+              console.error(`Pushed tag ${process.env.REF_NAME} does not match manifest version v${pkg}`);
+              process.exit(1);
+            }
+            process.stdout.write(pkg);
+          ')"
+          TAG="v${VERSION}"
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
 
-      - name: Run full verification
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            echo "release_exists=true" >> "$GITHUB_OUTPUT"
+            if [ "${FORCE_UPLOAD}" = "true" ]; then
+              echo "Release ${TAG} exists; force_upload=true -> rebuilding and updating assets."
+              echo "should_release=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "Release ${TAG} is already published -> skipping."
+              echo "should_release=false" >> "$GITHUB_OUTPUT"
+            fi
+          else
+            echo "release_exists=false" >> "$GITHUB_OUTPUT"
+            echo "should_release=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-go@v5
+        if: steps.check.outputs.should_release == 'true'
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - uses: actions/setup-node@v4
+        if: steps.check.outputs.should_release == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-python@v5
+        if: steps.check.outputs.should_release == 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Run full verification gate
+        if: steps.check.outputs.should_release == 'true'
         run: |
           npm install -g @ast-grep/cli
           ast-grep --version
@@ -53,27 +109,76 @@ jobs:
           npm ci
           npm test
 
-      - name: Build cross-platform ssotctl & ssot-lint binaries
+      - name: Cross-compile 6-platform ssotctl & ssot-lint binaries
+        if: steps.check.outputs.should_release == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
         run: |
-          ./cli/build.sh --version "${GITHUB_REF_NAME#v}" --out dist/ssotctl
-          ./tools/ssot-lint/build.sh --version "${GITHUB_REF_NAME#v}" --out dist/ssot-lint
+          ./cli/build.sh --version "${VERSION}" --out dist/ssotctl
+          ./tools/ssot-lint/build.sh --version "${VERSION}" --out dist/ssot-lint
           mkdir -p dist/release
           cp dist/ssotctl/ssotctl-* dist/ssot-lint/ssot-lint-* dist/release/
           cat dist/ssotctl/SHA256SUMS dist/ssot-lint/SHA256SUMS > dist/release/SHA256SUMS
+          (cd dist/release && sha256sum -c SHA256SUMS)
+          cp scripts/install.sh scripts/install.ps1 dist/release/
+          ls -lh dist/release/
 
-      - name: Publish GitHub Release
+      - name: Publish public GitHub Release
+        if: steps.check.outputs.should_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.check.outputs.tag }}
+          RELEASE_EXISTS: ${{ steps.check.outputs.release_exists }}
+          REF_TYPE: ${{ github.ref_type }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" \
-            dist/release/ssotctl-darwin-arm64 \
-            dist/release/ssotctl-darwin-amd64 \
-            dist/release/ssotctl-linux-amd64 \
-            dist/release/ssotctl-windows-amd64.exe \
-            dist/release/ssot-lint-darwin-arm64 \
-            dist/release/ssot-lint-darwin-amd64 \
-            dist/release/ssot-lint-linux-amd64 \
-            dist/release/ssot-lint-windows-amd64.exe \
-            dist/release/SHA256SUMS \
-            --title "${GITHUB_REF_NAME}" \
-            --generate-notes
+          ASSETS=(
+            dist/release/ssotctl-darwin-arm64
+            dist/release/ssotctl-darwin-amd64
+            dist/release/ssotctl-linux-amd64
+            dist/release/ssotctl-linux-arm64
+            dist/release/ssotctl-windows-amd64.exe
+            dist/release/ssotctl-windows-arm64.exe
+            dist/release/ssot-lint-darwin-arm64
+            dist/release/ssot-lint-darwin-amd64
+            dist/release/ssot-lint-linux-amd64
+            dist/release/ssot-lint-linux-arm64
+            dist/release/ssot-lint-windows-amd64.exe
+            dist/release/ssot-lint-windows-arm64.exe
+            dist/release/SHA256SUMS
+            dist/release/install.sh
+            dist/release/install.ps1
+          )
+          if [ "${RELEASE_EXISTS}" = "true" ]; then
+            gh release upload "${TAG}" "${ASSETS[@]}" --clobber
+          elif [ "${REF_TYPE}" = "tag" ]; then
+            gh release create "${TAG}" "${ASSETS[@]}" \
+              --title "${TAG}" \
+              --generate-notes \
+              --latest
+          else
+            gh release create "${TAG}" "${ASSETS[@]}" \
+              --target "${GITHUB_SHA}" \
+              --title "${TAG}" \
+              --generate-notes \
+              --latest
+          fi
+
+      - name: Verify public zero-auth binary installation end-to-end
+        if: steps.check.outputs.should_release == 'true'
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          ok=0
+          for attempt in 1 2 3 4 5; do
+            rm -rf /tmp/tdle-public-verify
+            if env -u GH_TOKEN -u GITHUB_TOKEN -u SSOTCTL_TOKEN \
+              sh ./scripts/install.sh --version "${VERSION}" --with-lint --bin-dir /tmp/tdle-public-verify; then
+              ok=1
+              break
+            fi
+            echo "Waiting for GitHub Releases CDN propagation (attempt ${attempt})..."
+            sleep 3
+          done
+          [ "${ok}" -eq 1 ]
+          /tmp/tdle-public-verify/ssotctl version
+          /tmp/tdle-public-verify/ssot-lint version

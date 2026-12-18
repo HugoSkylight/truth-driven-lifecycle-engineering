@@ -42,7 +42,9 @@ TARGETS=(
   "darwin arm64 ssotctl-darwin-arm64"
   "darwin amd64 ssotctl-darwin-amd64"
   "linux amd64 ssotctl-linux-amd64"
+  "linux arm64 ssotctl-linux-arm64"
   "windows amd64 ssotctl-windows-amd64.exe"
+  "windows arm64 ssotctl-windows-arm64.exe"
 )
 
 ARTIFACTS=()

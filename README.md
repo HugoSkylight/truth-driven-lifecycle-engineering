@@ -2,7 +2,7 @@
 
 **Truth-Driven Lifecycle Engineering (TDLE｜事实驱动生命周期开发工程)** 是面向 AI-Native 软件工程时代、对标传统 SDLC 的全生命周期研发治理体系与执行引擎。
 
-传统 SDLC 假设需求、架构、代码与测试由同一群人长期同步维护；当编码代理成为主力执行者，隐含上下文流失、文档漂移、空壳测试与多模型协作失真会迅速放大。TDLE 把系统事实拆成清晰归属的 SSOT 层级，遵循**零反向依赖原则**（不强迫业务仓安装 TDLE、写专用配置文件或在 CI 绑定插件二进制），提供本地 Agent 协同运行时 `ssotctl`、可选独立中立契约检查器 [`tools/ssot-lint/`](tools/ssot-lint/)，以及 16 个精简技能、31 条工程判断原则与 12 套执行剧本，覆盖从模糊意图到上线复盘的完整生命周期。
+传统 SDLC 假设需求、架构、代码与测试由同一群人长期同步维护；当编码代理成为主力执行者，隐含上下文流失、文档漂移、空壳测试与多模型协作失真会迅速放大。TDLE 把系统事实拆成清晰归属的 SSOT 层级，遵循**零反向依赖原则**（不强迫业务仓安装 TDLE、写专用配置文件或在 CI 绑定插件二进制），通过 GitHub Releases 公开分发零编译跨平台运行时 `ssotctl` 与可选独立中立契约检查器 [`tools/ssot-lint/`](tools/ssot-lint/)，配套 16 个精简技能、31 条工程判断原则与 12 套执行剧本，覆盖从模糊意图到上线复盘的完整生命周期。
 
 ---
 
@@ -10,68 +10,77 @@
 
 - **零反向依赖 + 渐进式原生 CI 护栏**：业务仓无需安装 TDLE、无需维护 `docs/.ssot.json` 或在 CI 强绑插件工具；CI 护栏按 [`skills/implement/references/ci-guardrails.md`](skills/implement/references/ci-guardrails.md) 落地语言原生/业界标准工具，删掉 TDLE 后业务仓依然 100% 独立运行。
 - **2×2 渐进接入（新/旧项目 × 简单/复杂系统）**：不强制重仪式；简单项目或存量旧项目可直接从 Tier 0（原则/剧本/反 Slop）或 Tier 1（Contract-First 独立契约，零前置 `docs/user-story/` 门槛）起步，按复杂度平滑升级到 L1–L4 全栈治理（见 [`skills/truth-mode/references/adoption.md`](skills/truth-mode/references/adoption.md)）。
-- **纯本地 Agent 运行时 `ssotctl`**：零 Python 运行时依赖，聚焦开发者与 Agent 本机协同——`init`、`peer`（多 Harness / ACP 实时探测与只读/worktree 协审）、`retro sessions`（跨 Harness 复盘会话索引）与 `setup`。
-- **可选独立中立契约 Linter `tools/ssot-lint/`**：与插件零 Go 依赖，基于 `ast-grep` 实现多语言测试认领与弱测试扫描，附可移植规范 [`VERIFICATION-SPEC.md`](tools/ssot-lint/spec/VERIFICATION-SPEC.md) 与 Golden 夹具，仅重度契约仓按需选用。
+- **免编译公开二进制分发（`ssotctl` & `ssot-lint`）**：GitHub Actions 自动构建并发布 macOS、Linux、Windows（`amd64` + `arm64` 全 6 平台）预编译单二进制与 `SHA256SUMS`；用户无需安装 Go 或本地编译，一键安装或装入宿主插件即可开箱运行。
+- **可选独立中立契约 Linter `tools/ssot-lint/`**：与插件零 Go 依赖，基于 `go/ast` 与 `ast-grep` 实现多语言测试认领与弱测试反空壳扫描，附可移植规范 [`VERIFICATION-SPEC.md`](tools/ssot-lint/spec/VERIFICATION-SPEC.md) 与 Golden 夹具，仅重度契约仓按需选用。
 - **跨宿主、跨代码托管与项目协同平台**：同时支持 Claude Code、OpenAI Codex、OpenCode、Antigravity 等编码宿主；`ship-workflow` 双轴识别 GitHub / GitLab 与 Linear / Jira / Notion 等协作平台。
 
 ---
 
-## 安装与使用
+## 安装与使用（公开源免编译）
 
-> 当前仓库为私有状态；发布 GitHub Release 后可通过 `npx` 或插件启动器自动下载预编译二进制，发布前可直接从源码编译 `ssotctl`。
+全平台预编译二进制由 GitHub Releases 公开托管并经 `SHA256SUMS` 校验，**使用者无需安装 Go，也无需本地编译**。
 
-### 从源码编译并安装 `ssotctl` 与技能（推荐当前阶段）
+### 方式一：公开 Release 一键安装 `ssotctl`（零 Go / 零 Node 依赖）
 
-需要 Go 1.26+：
+**macOS / Linux（`arm64` & `amd64`）：**
 
 ```bash
-git clone https://github.com/HugoSkylight/truth-driven-lifecycle-engineering.git
-cd truth-driven-lifecycle-engineering
-go build -o ~/.local/bin/ssotctl ./cli/cmd/ssotctl
+curl -fsSL https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/releases/latest/download/install.sh | sh
 
-# 在目标业务仓库安装技能与 ssotctl（交互选择 project 或 user 范围，也可传 --scope project|user）
+# 在目标业务仓库初始化技能（交互选择 project 或 user 范围，也可传 --scope project|user）
 cd /path/to/your-project
+ssotctl init
+```
+
+**Windows PowerShell（`amd64` & `arm64`）：**
+
+```powershell
+irm https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/releases/latest/download/install.ps1 | iex
+
+cd C:\path\to\your-project
 ssotctl init
 ```
 
 - **本项目（`--scope project`）**：将 16 个 TDLE 技能写入 `<repo>/.agents/skills/`（Codex、OpenCode、OMP 直接读取），并在 `.claude/skills/<skill>` 建立符号链接（Windows 为复制），随 Git 提交，团队共享。
 - **用户目录（`--scope user`）**：写入 `~`，本机所有项目通用。
-- 技能随 Go `embed.FS` 编译进 `ssotctl` 二进制，版本天然一致；安装清单记录在 `.agents/skills/.tdle-manifest.json`，升级时自动检测手改冲突。
+- 技能随 Go `embed.FS` 编译进 `ssotctl` 单二进制，版本天然一致；安装清单记录在 `.agents/skills/.tdle-manifest.json`，升级时重跑即可并自动检测手改冲突。
 
-### 通过 `npx` 使用（发布 GitHub Release 后）
+### 方式二：通过 `npx` 直接初始化（适合已有 Node.js 18+ 环境）
+
+无需预先安装 `ssotctl`，启动器会自动从公开 GitHub Releases 拉取当前版本的预编译二进制、校验 SHA-256 并完成安装：
 
 ```bash
-cd your-project
-npx -y -p "git+https://github.com/HugoSkylight/truth-driven-lifecycle-engineering.git#v<version>" ssotctl init
+cd /path/to/your-project
+npx -y -p "git+https://github.com/HugoSkylight/truth-driven-lifecycle-engineering.git" ssotctl init
 ```
 
-业务仓 CI 无需安装 TDLE 或运行 `ssotctl`，按 [`skills/implement/references/ci-guardrails.md`](skills/implement/references/ci-guardrails.md) 使用原生工具即可；重度契约仓按需从 [`tools/ssot-lint/`](tools/ssot-lint/) 独立构建或引入 `ssot-lint` 二进制。
+### 方式三：宿主插件市场安装
 
-### Claude Code 插件
+#### Claude Code 插件
 
 ```bash
 claude plugin marketplace add "https://github.com/HugoSkylight/truth-driven-lifecycle-engineering.git#main"
 claude plugin install tdle@tdle-marketplace
 ```
 
-### OpenAI Codex 插件
+#### OpenAI Codex 插件
 
 ```bash
 codex plugin marketplace add https://github.com/HugoSkylight/truth-driven-lifecycle-engineering.git --ref main
 codex plugin add tdle@tdle-marketplace
 ```
 
-### OpenCode 插件
+#### OpenCode 插件
 
 详见 [.opencode/INSTALL.md](./.opencode/INSTALL.md)。
 
-### 启动器与凭据说明（`bin/ssotctl.mjs`）
+### 启动器与公开分发机制（`bin/ssotctl.mjs`）
 
-安装插件后，在包含 `docs/contracts/`、`docs/user-story/`、`docs/architecture/`、`docs/MISSION.md` 或 `.ssot-lint.json`（兼容旧 `docs/.ssot.json`）的仓库中启动会话时，`SessionStart` 钩子会注入极简路由提示，并在后台按插件版本下载对应平台的 `ssotctl` 二进制，校验 `SHA256SUMS` 后缓存到 `~/.cache/ssotctl/<version>/`（Windows 为 `%LOCALAPPDATA%\ssotctl\<version>\`）。
+安装插件后，在包含 `docs/contracts/`、`docs/user-story/`、`docs/architecture/`、`docs/MISSION.md` 或 `.ssot-lint.json`（兼容旧 `docs/.ssot.json`）的仓库中启动会话时，`SessionStart` 钩子会注入极简路由提示，并在后台按插件版本从公开 GitHub Releases 免鉴权下载对应平台的 `ssotctl` 二进制（支持 `darwin/linux/windows` × `amd64/arm64` 共 6 平台），以 `crypto.timingSafeEqual` 校验 `SHA256SUMS` 后缓存到 `~/.cache/ssotctl/<version>/`（Windows 为 `%LOCALAPPDATA%\ssotctl\<version>\`）。
 
 - 启动器需要 Node.js 18+（使用全局 `fetch`）；Python 3.9+ 仅在运行保留的 3 个辅助脚本（`ux-acceptance` 审计与报告、`ship-workflow/scripts/issue-desc-edit.py`）时需要。
-- 私有仓库访问凭据依次取 `SSOTCTL_TOKEN`、`GH_TOKEN`、`GITHUB_TOKEN`、本机 `gh auth token`、本机 `git credential`；存在凭据时自动通过 GitHub Releases API 下载资产并剥离重定向后的鉴权头，公开仓库无凭据时回退直连 Release 下载链接。
-- 开发或离线调试可用 `SSOTCTL_BIN=/path/to/ssotctl` 直接指定本地二进制；设置 `SSOTCTL_NO_PREFETCH=1` 可关闭会话启动时的后台预取。
+- 默认走 GitHub Releases 公开源免鉴权直连下载（不受本机过期 Token 或 GitHub API 匿名限流影响）；网络受限环境原生支持代理（`SSOTCTL_PROXY` / `TDLE_PROXY` / `HTTPS_PROXY` / `ALL_PROXY`，`install.sh` 亦支持 `--proxy <host:port>`）；若企业内网使用私有镜像或私有 Fork，可通过 `SSOTCTL_BASE_URL` / `SSOTCTL_GITHUB_API_URL` 与 `SSOTCTL_TOKEN`（或 `GH_TOKEN` / `GITHUB_TOKEN` / `gh auth token`）覆盖。
+- 离线或本地调试可用 `SSOTCTL_BIN=/path/to/ssotctl` 直接指定二进制；设置 `SSOTCTL_NO_PREFETCH=1` 可关闭会话启动时的后台预取。
 
 ---
 
@@ -89,9 +98,19 @@ codex plugin add tdle@tdle-marketplace
 
 所有命令接受全局 `--repo <dir>` 与 `--json`。
 
-### 独立中立契约 Linter `ssot-lint`（可选 Tier 3）
+### 独立中立契约 Linter `ssot-lint`（可选 Tier 3，免编译一键安装）
 
-位于 [`tools/ssot-lint/`](tools/ssot-lint/)，零依赖插件本体，可单独构建（`cd tools/ssot-lint && go build -o ~/.local/bin/ssot-lint ./cmd/ssot-lint`）：
+业务仓 CI 无需安装 TDLE 或运行 `ssotctl`，按 [`skills/implement/references/ci-guardrails.md`](skills/implement/references/ci-guardrails.md) 使用原生工具即可；重度契约仓可按需从公开 GitHub Releases 一键安装预编译的独立中立二进制 `ssot-lint`（定义见 [`tools/ssot-lint/`](tools/ssot-lint/)）：
+
+```bash
+# 仅安装 ssot-lint（适合业务仓 CI 流水线）
+curl -fsSL https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/releases/latest/download/install.sh | sh -s -- --only-lint
+
+# 或同时安装 ssotctl 与 ssot-lint
+curl -fsSL https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/releases/latest/download/install.sh | sh -s -- --with-lint
+```
+
+> 说明：`ssot-lint` 扫描 Go 测试使用内置 `go/ast` 零外部依赖；扫描 TypeScript / JavaScript / Python / Rust 符号与空壳测试时需在 `PATH` 中提供 [`@ast-grep/cli`](https://ast-grep.github.io/)（如 `npm i -g @ast-grep/cli`）。
 
 - `ssot-lint contract [paths... | --all | --against <base>]`
 - `ssot-lint readiness [--check <ID> ...] [--verify-implementation] <contract paths...>`
@@ -110,15 +129,17 @@ truth-driven-lifecycle-engineering/
 ├── .codex-plugin/               # Codex 插件清单
 ├── .agents/plugins/             # Codex 市场清单
 ├── .opencode/                   # OpenCode 插件入口与安装说明
-├── .github/workflows/           # CI 与发版工作流（打 v* tag 时构建 4 平台二进制）
+├── .github/workflows/           # CI 与自动公开发版工作流（构建并发布 6 平台预编译二进制）
 ├── hooks/                       # SessionStart 钩子：SSOT 仓库按需注入路由提示并后台预取 ssotctl
-├── bin/                         # ssotctl Node 启动器与单测（GitHub Releases API + SHA256SUMS 校验）
-├── cli/                         # ssotctl 纯 Go 源码（仅本地协同）与跨平台构建脚本 cli/build.sh
+├── bin/                         # ssotctl Node 启动器与单测（公开源免鉴权优先 + SHA256SUMS 校验）
+├── scripts/                     # 零编译公开安装脚本（install.sh / install.ps1）
+├── cli/                         # ssotctl 纯 Go 源码（仅本地协同）与 6 平台构建脚本 cli/build.sh
 ├── tools/ssot-lint/             # 独立中立契约 Linter（零依赖插件，含 ast-grep 扫描、规范与 Golden 夹具）
 ├── skills/                      # 16 个闭集全生命周期工程技能
 ├── test/                        # TDLE 仓库机械契约与零泄露测试
+├── LICENSE / NOTICE.md          # MIT 开源许可证与上游致谢声明
 ├── assets.go                    # 将 skills/ 嵌入 ssotctl 二进制
-├── go.mod / go.sum              # Go 1.26 模块定义
+├── go.mod / go.sum              # Go 模块定义
 └── package.json                 # Node ESM 入口、bin 声明与测试脚本
 ```
 
@@ -171,7 +192,9 @@ truth-driven-lifecycle-engineering/
 
 ---
 
-## 本地开发与验证
+## 贡献者本地开发与验证
+
+仅在参与 TDLE 本身开发时需要 Go 与 Node 工具链（日常使用者请直接采用上文预编译安装方式）：
 
 ```bash
 # Go 格式、静态检查与全量单测（ssotctl + tools/ssot-lint）
@@ -180,7 +203,7 @@ go vet ./...
 go test -count=1 ./...
 (cd tools/ssot-lint && go vet ./... && go test -count=1 ./...)
 
-# 跨平台构建二进制 + SHA256SUMS
+# 跨平台构建 6 平台二进制 + SHA256SUMS
 ./cli/build.sh --version 1.0.4
 ./tools/ssot-lint/build.sh --version 1.0.4
 
@@ -188,3 +211,11 @@ go test -count=1 ./...
 npm install
 npm test
 ```
+
+---
+
+## 开源协议与致谢（License & Attribution）
+
+本项目基于 **[MIT License](LICENSE)** 开源，Copyright (c) 2026 Hugo Light (`HugoSkylight`)。
+
+工程原则、执行剧本与部分工作流对上游 MIT 开源项目（`pstack`、`cursor-team-kit`、`pstack-claude`、`mattpocock/skills`）的溯源与致谢详见 **[NOTICE.md](NOTICE.md)**。

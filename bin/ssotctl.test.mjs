@@ -10,11 +10,14 @@ import { fileURLToPath } from "node:url";
 
 import {
   DEFAULT_REPO,
+  ensureBinary,
   formatManualCurlCommand,
+  normalizeProxyUrl,
   parseSha256Sums,
   resolveAssetName,
   resolveCacheDir,
   resolvePluginVersion,
+  resolveProxyUrl,
   runLauncher,
 } from "./ssotctl.mjs";
 
@@ -87,8 +90,33 @@ test("helper unit behavior: asset names, SHA256SUMS parsing, cache paths, plugin
   assert.equal(resolveAssetName("darwin", "arm64"), "ssotctl-darwin-arm64");
   assert.equal(resolveAssetName("darwin", "x64"), "ssotctl-darwin-amd64");
   assert.equal(resolveAssetName("linux", "x64"), "ssotctl-linux-amd64");
+  assert.equal(resolveAssetName("linux", "arm64"), "ssotctl-linux-arm64");
   assert.equal(resolveAssetName("win32", "x64"), "ssotctl-windows-amd64.exe");
+  assert.equal(resolveAssetName("win32", "arm64"), "ssotctl-windows-arm64.exe");
   assert.equal(resolveAssetName("freebsd", "riscv64"), null);
+
+  assert.equal(normalizeProxyUrl("10.46.35.24:10080"), "http://10.46.35.24:10080");
+  assert.equal(normalizeProxyUrl("10.46.35.24 10080"), "http://10.46.35.24:10080");
+  assert.equal(normalizeProxyUrl("socks5://10.46.35.24:10080"), "socks5://10.46.35.24:10080");
+  assert.equal(
+    resolveProxyUrl("https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/releases/download/v1.0.4/SHA256SUMS", {
+      SSOTCTL_PROXY: "10.46.35.24:10080",
+    }),
+    "http://10.46.35.24:10080",
+  );
+  assert.equal(
+    resolveProxyUrl("http://127.0.0.1:8080/releases/download/v1.0.4/SHA256SUMS", {
+      HTTPS_PROXY: "http://10.46.35.24:10080",
+    }),
+    "",
+  );
+  assert.equal(
+    resolveProxyUrl("https://github.com/test", {
+      HTTPS_PROXY: "http://10.46.35.24:10080",
+      NO_PROXY: "github.com,example.com",
+    }),
+    "",
+  );
 
   const version = resolvePluginVersion(LAUNCHER_PATH);
   assert.match(version, /^\d+\.\d+\.\d+$/);
@@ -498,4 +526,94 @@ test("unsupported platform exits 2 with single-line stderr containing manual dow
   assert.equal(lines.length, 1);
   assert.match(lines[0], /unsupported platform plan9\/mips/);
   assert.match(lines[0], /gh release download/);
+});
+
+test("default public release mode downloads unauthenticated first (immune to bad GH_TOKEN) and falls back to GitHub API on 404 when token exists", {
+  skip: process.platform === "win32",
+}, async () => {
+  const version = resolvePluginVersion(LAUNCHER_PATH);
+  const asset = resolveAssetName();
+  const stub = makeStubScript();
+  const sumsText = `${sha256Hex(stub)}  ${asset}\n`;
+  const prefix = `/releases/download/v${version}/`;
+
+  let publicEnabled = true;
+  let srv;
+  srv = await startFixtureServer((req, res) => {
+    if (publicEnabled && req.url === `${prefix}SHA256SUMS`) {
+      assert.equal(req.headers.authorization, undefined, "public CDN download must not attach shell GH_TOKEN");
+      res.writeHead(200);
+      res.end(sumsText);
+      return;
+    }
+    if (publicEnabled && req.url === `${prefix}${asset}`) {
+      assert.equal(req.headers.authorization, undefined);
+      res.writeHead(200);
+      res.end(stub);
+      return;
+    }
+    if (req.url === `/api/releases/tags/v${version}`) {
+      if (req.headers.authorization !== "Bearer valid-private-fallback") {
+        res.writeHead(401);
+        res.end("bad credentials");
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json" });
+      res.end(
+        JSON.stringify({
+          tag_name: `v${version}`,
+          assets: [
+            { name: "SHA256SUMS", url: `${srv.origin}/api/assets/1` },
+            { name: asset, url: `${srv.origin}/api/assets/2` },
+          ],
+        }),
+      );
+      return;
+    }
+    if (req.url === "/api/assets/1") {
+      res.writeHead(200);
+      res.end(sumsText);
+      return;
+    }
+    if (req.url === "/api/assets/2") {
+      res.writeHead(200);
+      res.end(stub);
+      return;
+    }
+    res.writeHead(404);
+    res.end("not found");
+  });
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "ssotctl-public-first-"));
+  try {
+    // 1. Public release succeeds even when GH_TOKEN is expired/invalid.
+    const cacheDir1 = path.join(tmpDir, "c1");
+    const out1 = await ensureBinary({
+      version,
+      assetName: asset,
+      baseUrl: srv.baseUrl,
+      apiBaseUrl: `${srv.origin}/api`,
+      cacheDir: cacheDir1,
+      cachePath: path.join(cacheDir1, asset),
+      env: { GH_TOKEN: "expired-bad-token" },
+    });
+    assert.ok(fs.existsSync(out1));
+
+    // 2. Private fork (public URL 404) seamlessly falls back to authenticated GitHub API.
+    publicEnabled = false;
+    const cacheDir2 = path.join(tmpDir, "c2");
+    const out2 = await ensureBinary({
+      version,
+      assetName: asset,
+      baseUrl: srv.baseUrl,
+      apiBaseUrl: `${srv.origin}/api`,
+      cacheDir: cacheDir2,
+      cachePath: path.join(cacheDir2, asset),
+      env: { GH_TOKEN: "valid-private-fallback" },
+    });
+    assert.ok(fs.existsSync(out2));
+  } finally {
+    await srv.close();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

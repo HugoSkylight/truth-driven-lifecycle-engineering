@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import crypto from "node:crypto";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
@@ -172,6 +174,14 @@ test("TDLE ships the exact closed set of 16 skills with valid YAML frontmatter a
   assert.equal(claudePlugin.version, rootPkg.version);
   assert.equal(codexPlugin.version, rootPkg.version);
   assert.equal(claudeMarket.plugins[0].version, rootPkg.version);
+
+  assert.equal(rootPkg.license, "MIT");
+  assert.equal(claudePlugin.license, "MIT");
+  assert.equal(codexPlugin.license, "MIT");
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "LICENSE")), "LICENSE must exist");
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "NOTICE.md")), "NOTICE.md must exist");
+  assert.match(fs.readFileSync(path.join(REPO_ROOT, "LICENSE"), "utf8"), /MIT License/);
+  assert.match(fs.readFileSync(path.join(REPO_ROOT, "NOTICE.md"), "utf8"), /Lauren Tan/);
 });
 
 test("TDLE OpenCode plugin entry exports only factory functions, registers skills path, and honors SSOT repo and session hook toggle", async () => {
@@ -581,4 +591,98 @@ test("standalone tools/ssot-lint module has zero Go dependency on ssotctl", () =
     }
   }
   assert.deepEqual(coupled, [], `tools/ssot-lint must not import ssotctl:\n${coupled.join("\n")}`);
+});
+
+test("public zero-compile scripts/install.sh verifies SHA256SUMS (accepts valid release, rejects tampered binary)", {
+  skip: process.platform === "win32",
+}, async () => {
+  const installerPath = path.join(REPO_ROOT, "scripts", "install.sh");
+  assert.ok(fs.existsSync(installerPath), "scripts/install.sh must exist");
+  assert.ok(fs.existsSync(path.join(REPO_ROOT, "scripts", "install.ps1")), "scripts/install.ps1 must exist");
+
+  const goos = process.platform === "darwin" ? "darwin" : "linux";
+  const goarch = process.arch === "arm64" ? "arm64" : "amd64";
+  const ctlAsset = `ssotctl-${goos}-${goarch}`;
+  const lintAsset = `ssot-lint-${goos}-${goarch}`;
+
+  const ctlBin = Buffer.from("#!/bin/sh\necho ssotctl-prebuilt-1.0.4\n", "utf8");
+  const lintBin = Buffer.from("#!/bin/sh\necho ssot-lint-prebuilt-1.0.4\n", "utf8");
+  const ctlSha = crypto.createHash("sha256").update(ctlBin).digest("hex");
+  const lintSha = crypto.createHash("sha256").update(lintBin).digest("hex");
+  const sums = `${ctlSha}  ${ctlAsset}\n${lintSha}  ${lintAsset}\n`;
+
+  let corruptCtl = false;
+  const server = http.createServer((req, res) => {
+    if (req.url === "/releases/latest/download/SHA256SUMS") {
+      res.writeHead(200);
+      res.end(sums);
+      return;
+    }
+    if (req.url === `/releases/latest/download/${ctlAsset}`) {
+      res.writeHead(200);
+      res.end(corruptCtl ? Buffer.from("tampered-payload", "utf8") : ctlBin);
+      return;
+    }
+    if (req.url === `/releases/latest/download/${lintAsset}`) {
+      res.writeHead(200);
+      res.end(lintBin);
+      return;
+    }
+    res.writeHead(404);
+    res.end("not found");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address();
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "tdle-public-install-"));
+
+  function runInstallerAsync(args, env) {
+    return new Promise((resolve, reject) => {
+      const child = spawn("sh", [installerPath, ...args], {
+        env,
+        stdio: ["ignore", "pipe", "pipe"],
+      });
+      let stdout = "";
+      let stderr = "";
+      child.stdout.on("data", (d) => {
+        stdout += d.toString("utf8");
+      });
+      child.stderr.on("data", (d) => {
+        stderr += d.toString("utf8");
+      });
+      child.on("error", reject);
+      child.on("close", (status) => resolve({ status, stdout, stderr }));
+    });
+  }
+
+  const testEnv = {
+    ...process.env,
+    TDLE_RELEASE_BASE_URL: `http://127.0.0.1:${port}/releases`,
+    NO_PROXY: "127.0.0.1,localhost",
+    no_proxy: "127.0.0.1,localhost",
+  };
+
+  try {
+    // 1. Positive proof: installs both ssotctl and ssot-lint with verified SHA256.
+    const okDir = path.join(tmpDir, "ok-bin");
+    const okRes = await runInstallerAsync(["--with-lint", "--bin-dir", okDir], testEnv);
+    assert.equal(okRes.status, 0, okRes.stderr);
+    const runCtl = spawnSync(path.join(okDir, "ssotctl"), [], { encoding: "utf8" });
+    assert.equal(runCtl.stdout.trim(), "ssotctl-prebuilt-1.0.4");
+    const runLint = spawnSync(path.join(okDir, "ssot-lint"), [], { encoding: "utf8" });
+    assert.equal(runLint.stdout.trim(), "ssot-lint-prebuilt-1.0.4");
+
+    // 2. Negative proof: tampered binary fails closed with non-zero exit and leaves target empty.
+    corruptCtl = true;
+    const badDir = path.join(tmpDir, "bad-bin");
+    const badRes = await runInstallerAsync(["--bin-dir", badDir], testEnv);
+    assert.notEqual(badRes.status, 0, "tampered binary must fail checksum verification");
+    assert.match(badRes.stderr, /checksum mismatch/i);
+    assert.equal(fs.existsSync(path.join(badDir, "ssotctl")), false, "tampered binary must never be installed");
+  } finally {
+    await new Promise((resolve) => {
+      server.closeAllConnections?.();
+      server.close(resolve);
+    });
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
 });

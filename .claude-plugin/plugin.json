@@ -8,7 +8,7 @@
   },
   "homepage": "https://github.com/HugoSkylight/truth-driven-lifecycle-engineering",
   "repository": "https://github.com/HugoSkylight/truth-driven-lifecycle-engineering.git",
-  "license": "UNLICENSED",
+  "license": "MIT",
   "keywords": [
     "tdle",
     "ssot",

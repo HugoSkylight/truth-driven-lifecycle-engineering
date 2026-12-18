@@ -18,7 +18,9 @@ const PLATFORM_ASSETS = {
   "darwin:arm64": "ssotctl-darwin-arm64",
   "darwin:x64": "ssotctl-darwin-amd64",
   "linux:x64": "ssotctl-linux-amd64",
+  "linux:arm64": "ssotctl-linux-arm64",
   "win32:x64": "ssotctl-windows-amd64.exe",
+  "win32:arm64": "ssotctl-windows-arm64.exe",
 };
 
 const SHA256_HEX_RE = /^[0-9a-fA-F]{64}$/;
@@ -136,9 +138,9 @@ export function formatManualCurlCommand({
     return `mkdir -p "${cacheDir}" && gh release download "v${version}" -R "${repo}" -p "${assetName}" -D "${cacheDir}" && chmod +x "${cachePath}"`;
   }
   if (platform === "win32") {
-    return `mkdir "${cacheDir}" 2>nul & curl -fsSL -H "Authorization: Bearer %GITHUB_TOKEN%" "${binaryUrl}" -o "${cachePath}"`;
+    return `mkdir "${cacheDir}" 2>nul & curl -fsSL "${binaryUrl}" -o "${cachePath}"`;
   }
-  return `mkdir -p "${cacheDir}" && curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" "${binaryUrl}" -o "${cachePath}" && chmod +x "${cachePath}"`;
+  return `mkdir -p "${cacheDir}" && curl -fsSL "${binaryUrl}" -o "${cachePath}" && chmod +x "${cachePath}"`;
 }
 
 function failLine(reason, manualCmd) {
@@ -146,7 +148,102 @@ function failLine(reason, manualCmd) {
   return `ssotctl: ${singleLineReason} — manual download: ${manualCmd}\n`;
 }
 
-async function fetchBuffer(url, headers) {
+export function normalizeProxyUrl(raw) {
+  const trimmed = String(raw || "").trim();
+  if (!trimmed) return "";
+  const spaceHostPort = /^([^\s:/]+)\s+(\d{2,5})$/.exec(trimmed);
+  if (spaceHostPort) {
+    return `http://${spaceHostPort[1]}:${spaceHostPort[2]}`;
+  }
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:\/\//.test(trimmed)) {
+    return trimmed;
+  }
+  return `http://${trimmed}`;
+}
+
+export function resolveProxyUrl(targetUrl, env = process.env) {
+  const rawProxy =
+    env.SSOTCTL_PROXY ||
+    env.TDLE_PROXY ||
+    env.HTTPS_PROXY ||
+    env.https_proxy ||
+    env.HTTP_PROXY ||
+    env.http_proxy ||
+    env.ALL_PROXY ||
+    env.all_proxy ||
+    "";
+  const proxyUrl = normalizeProxyUrl(rawProxy);
+  if (!proxyUrl) return "";
+
+  let hostname = "";
+  try {
+    hostname = new URL(targetUrl).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+  if (!hostname || hostname === "127.0.0.1" || hostname === "localhost" || hostname === "::1" || hostname === "[::1]") {
+    return "";
+  }
+
+  const noProxy = String(env.NO_PROXY || env.no_proxy || "").trim();
+  if (noProxy) {
+    for (const entry of noProxy.split(",")) {
+      const rule = entry.trim().toLowerCase();
+      if (!rule) continue;
+      if (rule === "*") return "";
+      const bare = rule.replace(/^\./, "").replace(/:\d+$/, "");
+      if (hostname === bare || hostname.endsWith(`.${bare}`)) {
+        return "";
+      }
+    }
+  }
+  return proxyUrl;
+}
+
+function fetchBufferViaCurl(url, headers, proxyUrl) {
+  const tmpFile = path.join(
+    os.tmpdir(),
+    `.ssotctl-fetch-${process.pid}-${crypto.randomBytes(6).toString("hex")}.tmp`,
+  );
+  try {
+    const args = ["-sSL", "--max-time", "60", "--proxy", proxyUrl, "-A", USER_AGENT];
+    for (const [k, v] of Object.entries(headers || {})) {
+      if (v !== undefined && v !== null && String(v) !== "") {
+        args.push("-H", `${k}: ${v}`);
+      }
+    }
+    args.push("-o", tmpFile, "-w", "%{http_code}", url);
+    const res = spawnSync("curl", args, {
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    if (res.error) {
+      return null;
+    }
+    const status = Number.parseInt(String(res.stdout || "").trim(), 10) || 0;
+    if (res.status !== 0 || status < 200 || status >= 300) {
+      const err = new Error(
+        status > 0
+          ? `HTTP ${status} fetching ${url}`
+          : `curl proxy fetch failed (${res.status}) fetching ${url}: ${String(res.stderr || "").trim()}`,
+      );
+      if (status > 0) err.status = status;
+      throw err;
+    }
+    return fs.existsSync(tmpFile) ? fs.readFileSync(tmpFile) : Buffer.alloc(0);
+  } finally {
+    fs.rmSync(tmpFile, { force: true });
+  }
+}
+
+async function fetchBuffer(url, headers, env = process.env) {
+  const proxyUrl = resolveProxyUrl(url, env);
+  if (proxyUrl) {
+    const viaCurl = fetchBufferViaCurl(url, headers, proxyUrl);
+    if (viaCurl !== null) {
+      return viaCurl;
+    }
+  }
   const res = await fetch(url, {
     headers: { "User-Agent": USER_AGENT, ...headers },
     signal: AbortSignal.timeout(60_000),
@@ -159,13 +256,21 @@ async function fetchBuffer(url, headers) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-async function fetchGitHubReleaseAsset(assetUrl, token) {
+async function fetchGitHubReleaseAsset(assetUrl, token, env = process.env) {
   const headers = {
     Accept: "application/octet-stream",
     "X-GitHub-Api-Version": GITHUB_API_VERSION,
     "User-Agent": USER_AGENT,
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
+  const proxyUrl = resolveProxyUrl(assetUrl, env);
+  if (proxyUrl) {
+    // curl follows 302 redirects without forwarding Authorization headers to cross-origin CDN hosts by default.
+    const viaCurl = fetchBufferViaCurl(assetUrl, headers, proxyUrl);
+    if (viaCurl !== null) {
+      return viaCurl;
+    }
+  }
   const res = await fetch(assetUrl, {
     headers,
     redirect: "manual",
@@ -178,7 +283,7 @@ async function fetchGitHubReleaseAsset(assetUrl, token) {
     }
     const targetUrl = new URL(location, assetUrl).toString();
     // Do not forward GitHub Authorization header to signed CDN/object-storage URLs.
-    return fetchBuffer(targetUrl, {});
+    return fetchBuffer(targetUrl, {}, env);
   }
   if (!res.ok) {
     const err = new Error(`HTTP ${res.status} fetching ${assetUrl}`);
@@ -188,7 +293,7 @@ async function fetchGitHubReleaseAsset(assetUrl, token) {
   return Buffer.from(await res.arrayBuffer());
 }
 
-async function fetchReleaseArtifactsFromGitHubApi({ apiBaseUrl, version, assetName, token }) {
+async function fetchReleaseArtifactsFromGitHubApi({ apiBaseUrl, version, assetName, token, env = process.env }) {
   const tag = `v${version}`;
   const releaseUrl = `${apiBaseUrl.replace(/\/+$/, "")}/releases/tags/${encodeURIComponent(tag)}`;
   const headers = {
@@ -197,7 +302,7 @@ async function fetchReleaseArtifactsFromGitHubApi({ apiBaseUrl, version, assetNa
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 
-  const releaseBuf = await fetchBuffer(releaseUrl, headers);
+  const releaseBuf = await fetchBuffer(releaseUrl, headers, env);
   let release;
   try {
     release = JSON.parse(releaseBuf.toString("utf8"));
@@ -214,8 +319,8 @@ async function fetchReleaseArtifactsFromGitHubApi({ apiBaseUrl, version, assetNa
     throw new Error(`release ${tag} missing asset ${assetName}`);
   }
 
-  const sumsBuf = await fetchGitHubReleaseAsset(sumsAsset.url, token);
-  const binBuf = await fetchGitHubReleaseAsset(binAsset.url, token);
+  const sumsBuf = await fetchGitHubReleaseAsset(sumsAsset.url, token, env);
+  const binBuf = await fetchGitHubReleaseAsset(binAsset.url, token, env);
   return { sumsBuf, binBuf };
 }
 
@@ -223,6 +328,7 @@ export async function ensureBinary({
   version,
   assetName,
   baseUrl,
+  apiBaseUrl = DEFAULT_GITHUB_API_URL,
   cacheDir,
   cachePath,
   env = process.env,
@@ -235,44 +341,50 @@ export async function ensureBinary({
   const hasCustomBase = Boolean(env.SSOTCTL_BASE_URL && env.SSOTCTL_BASE_URL.trim());
   const customApiUrl = env.SSOTCTL_GITHUB_API_URL && env.SSOTCTL_GITHUB_API_URL.trim();
   const trimmedBase = baseUrl.replace(/\/+$/, "");
-  const token = resolveAuthToken(customApiUrl || trimmedBase, env);
+  const tag = `v${version}`;
+  const binaryUrl = `${trimmedBase}/${encodeURIComponent(tag)}/${encodeURIComponent(assetName)}`;
+  const sumsUrl = `${trimmedBase}/${encodeURIComponent(tag)}/SHA256SUMS`;
 
   let sumsBuf;
   let binBuf;
 
-  const useGitHubApi = !hasCustomBase && (Boolean(customApiUrl) || Boolean(token));
-  if (useGitHubApi) {
-    const apiBaseUrl = customApiUrl || DEFAULT_GITHUB_API_URL;
-    try {
-      ({ sumsBuf, binBuf } = await fetchReleaseArtifactsFromGitHubApi({
-        apiBaseUrl,
-        version,
-        assetName,
-        token,
-      }));
-    } catch (err) {
-      if (!token && (err?.status === 401 || err?.status === 403 || err?.status === 404)) {
-        throw new Error(`${err.message} (no auth token; set SSOTCTL_TOKEN / GH_TOKEN / GITHUB_TOKEN or run gh auth login)`);
-      }
-      throw err;
-    }
-  } else {
-    const tag = `v${version}`;
-    const binaryUrl = `${trimmedBase}/${encodeURIComponent(tag)}/${encodeURIComponent(assetName)}`;
-    const sumsUrl = `${trimmedBase}/${encodeURIComponent(tag)}/SHA256SUMS`;
+  if (!hasCustomBase && customApiUrl) {
+    const token = resolveAuthToken(customApiUrl, env);
+    ({ sumsBuf, binBuf } = await fetchReleaseArtifactsFromGitHubApi({
+      apiBaseUrl: customApiUrl,
+      version,
+      assetName,
+      token,
+      env,
+    }));
+  } else if (hasCustomBase) {
+    const token = resolveAuthToken(trimmedBase, env);
     const headers = token ? { Authorization: `Bearer ${token}` } : {};
-    const fetchOrHint = async (url) => {
-      try {
-        return await fetchBuffer(url, headers);
-      } catch (err) {
-        if (!token && (err?.status === 401 || err?.status === 403 || err?.status === 404)) {
-          throw new Error(`${err.message} (no auth token; set SSOTCTL_TOKEN / GH_TOKEN / GITHUB_TOKEN or run gh auth login)`);
-        }
-        throw err;
+    sumsBuf = await fetchBuffer(sumsUrl, headers, env);
+    binBuf = await fetchBuffer(binaryUrl, headers, env);
+  } else {
+    // Default public GitHub Releases CDN first: zero auth required, zero API rate limit,
+    // and immune to expired or org-scoped tokens in the user's shell environment.
+    try {
+      sumsBuf = await fetchBuffer(sumsUrl, {}, env);
+      binBuf = await fetchBuffer(binaryUrl, {}, env);
+    } catch (publicErr) {
+      const status = publicErr?.status;
+      const token = (status === 401 || status === 403 || status === 404)
+        ? resolveAuthToken(DEFAULT_GITHUB_API_URL, env)
+        : "";
+      if (token) {
+        ({ sumsBuf, binBuf } = await fetchReleaseArtifactsFromGitHubApi({
+          apiBaseUrl,
+          version,
+          assetName,
+          token,
+          env,
+        }));
+      } else {
+        throw publicErr;
       }
-    };
-    sumsBuf = await fetchOrHint(sumsUrl);
-    binBuf = await fetchOrHint(binaryUrl);
+    }
   }
 
   const sums = parseSha256Sums(sumsBuf.toString("utf8"));
@@ -361,7 +473,7 @@ export async function runLauncher({
   } catch (err) {
     const fallbackUrl = `${trimmedBase}/v<version>/ssotctl-<os>-<arch>`;
     stderr.write(
-      failLine(err.message || err, `curl -fsSL -H "Authorization: Bearer $GITHUB_TOKEN" "${fallbackUrl}" -o ssotctl && chmod +x ssotctl`),
+      failLine(err.message || err, `curl -fsSL "${fallbackUrl}" -o ssotctl && chmod +x ssotctl`),
     );
     return 2;
   }
