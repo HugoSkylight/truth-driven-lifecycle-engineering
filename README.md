@@ -83,16 +83,16 @@ In any new or existing repository, create a single black-box contract for the sl
 ````markdown
 # Order Core L4 Contract
 
-## 1. 契约边界
+## 1. Contract Boundary
 - **Contract slug**: `order-core`
 - **Non-goals**: Transport protocol parsing.
 - **Implementation freedom**: Internal storage structure and ID generation.
 
-### 不变量与禁止漂移
-- Persisted order amounts must be strictly positive; non-positive inputs must never mutate state.
+### Invariants & Non-Negotiables
+- `INV-01`: Persisted order amounts must be strictly positive; non-positive inputs must never mutate state.
 
-## 2. 设计图
-### 类图
+## 2. Design Diagrams
+### Class Diagram
 ```mermaid
 classDiagram
     class OrderService {
@@ -101,20 +101,20 @@ classDiagram
     }
 ```
 
-## 3. 验证账本
+## 3. Verification Ledger
 ### FT
-| ID | Seam 与上游锚点 | 规则与防线 |
+| ID | Seam & Upstream Anchors | Rules & Rejects |
 |---|---|---|
 | `FT-01` | `OrderService` | Positive amount creates an order and reads back the exact amount. Reject: returns zero amount or drops write |
 | `FT-02` | `OrderService` | Zero or negative amount raises an error without mutating state. Reject: silently accepts non-positive amount |
 
 ### PBT
-| ID | 不变量锚点 | ForAll | Hold |
+| ID | Invariant Anchor | ForAll | Hold |
 |---|---|---|---|
 | `PBT-01` | `INV-01` | Any integer `amount <= 0` | `OrderService.create(amount)` rejects and ledger length stays unchanged |
 ````
 
-> **Parser Note**: `ssot-lint` currently validates the three structural section headings (`## 1. 契约边界`, `## 2. 设计图`, `## 3. 验证账本`) and `### 不变量与禁止漂移` as fixed canonical anchors, while contract prose, Mermaid diagrams, ledger rules, and test code can be written entirely in English.
+> Both English (`1. Contract Boundary` / `2. Design Diagrams` / `3. Verification Ledger`) and Chinese (`1. 契约边界` / `2. 设计图` / `3. 验证账本`) canonical contract headings are natively supported by `ssot-lint`.
 
 **2. Claim ledger entries directly from real tests (`tests/test_orders.py`):**
 

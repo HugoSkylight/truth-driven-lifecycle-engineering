@@ -52,11 +52,11 @@ func ParseContractText(p, body string) Contract {
 	doc := mdmodel.Parse(p, []byte(body))
 	inventory := InventoryText(body)
 	invDoc := mdmodel.Parse(p, []byte(inventory))
-	boundarySec, _ := findH2Section(invDoc, "契约边界")
+	boundarySec, _ := findH2Section(invDoc, boundarySectionNames...)
 	boundary := sectionBodyExcludingCode(invDoc, boundarySec)
 
 	var tests []FrozenTest
-	ledgerSec, _ := findH2Section(invDoc, "验证账本")
+	ledgerSec, _ := findH2Section(invDoc, ledgerSectionNames...)
 	for _, tbl := range invDoc.TablesInSection(ledgerSec) {
 		if tableColIndex(tbl, "ID") < 0 {
 			continue
@@ -77,9 +77,9 @@ func ParseContractText(p, body string) Contract {
 			}
 			var test FrozenTest
 			switch {
-			case slices.Equal(headers, []string{"ID", "Seam 与上游锚点", "规则与防线"}) && kind == "FT" && len(cells) == 3 && IDRe.MatchString(identity):
+			case isCanonicalFTHeaders(headers) && kind == "FT" && len(cells) == 3 && IDRe.MatchString(identity):
 				test = FrozenTest{Identity: identity, Anchors: WithoutDerivedTitles(cells[1]), Assertion: WithoutDerivedTitles(cells[2]), Canonical: true}
-			case slices.Equal(headers, []string{"ID", "不变量锚点", "ForAll", "Hold"}) && kind == "PBT" && len(cells) == 4 && IDRe.MatchString(identity):
+			case isCanonicalPBTHeaders(headers) && kind == "PBT" && len(cells) == 4 && IDRe.MatchString(identity):
 				test = FrozenTest{Identity: identity, Anchors: WithoutDerivedTitles(cells[1]), Assertion: WithoutDerivedTitles(cells[2]), Hold: WithoutDerivedTitles(cells[3]), Canonical: true}
 			case kind == "FT" && len(cells) == 4:
 				test = FrozenTest{Identity: identity, Location: cells[len(cells)-1], Anchors: WithoutDerivedTitles(cells[1]), Assertion: WithoutDerivedTitles(cells[2])}
@@ -114,7 +114,7 @@ func ParseContractText(p, body string) Contract {
 		return out
 	}
 
-	designSec, _ := findH2Section(doc, "设计图")
+	designSec, _ := findH2Section(doc, designSectionNames...)
 	designText := string(doc.SectionBody(designSec))
 	var diagrams []string
 	for _, m := range mermaidRe.FindAllStringSubmatch(designText, -1) {
@@ -919,13 +919,12 @@ func lastRune(s string) (rune, int) {
 
 func invariantBullets(body string) []string {
 	doc := mdmodel.Parse("", []byte(InventoryText(body)))
-	sec, ok := findH2Section(doc, "契约边界")
+	sec, ok := findH2Section(doc, boundarySectionNames...)
 	if !ok {
 		return nil
 	}
 	boundary := string(doc.SectionBody(sec))
-	startRe := regexp.MustCompile(`(?m)^### 不变量与禁止漂移[ \t]*$`)
-	loc := startRe.FindStringIndex(boundary)
+	loc := invariantHeadingRe.FindStringIndex(boundary)
 	if loc == nil {
 		return nil
 	}
@@ -965,20 +964,12 @@ func VerifyContract(root string, c Contract, opts VerifyOptions) ([]string, erro
 		errs = append(errs, fmt.Sprintf("%s: gap registry is forbidden in a contract", prefix))
 	}
 	h2s := h2HeadingRe.FindAllStringSubmatch(inventory, -1)
-	expected := []string{"1. 契约边界", "2. 设计图", "3. 验证账本"}
-	matches := true
-	if len(h2s) != len(expected) {
-		matches = false
-	} else {
-		for i, m := range h2s {
-			if m[1] != expected[i] {
-				matches = false
-				break
-			}
-		}
+	gotH2 := make([]string, len(h2s))
+	for i, m := range h2s {
+		gotH2[i] = m[1]
 	}
-	if !matches {
-		errs = append(errs, fmt.Sprintf("%s: expected three sections: 契约边界, 设计图, 验证账本", prefix))
+	if !slices.Equal(gotH2, expectedH2SectionsZH) && !slices.Equal(gotH2, expectedH2SectionsEN) {
+		errs = append(errs, fmt.Sprintf("%s: expected three sections: 契约边界, 设计图, 验证账本 (or Contract Boundary, Design Diagrams, Verification Ledger)", prefix))
 	}
 	if StorageSubheadingRe.MatchString(inventory) {
 		errs = append(errs, fmt.Sprintf("%s: 存储模型 and erDiagram are forbidden in L4 contracts; SQL schemas live in schema.sql", prefix))
@@ -993,7 +984,7 @@ func VerifyContract(root string, c Contract, opts VerifyOptions) ([]string, erro
 	for _, ref := range dedupeStrings(sortedStringsOf(findSourceLineRefs(cleanBody))) {
 		errs = append(errs, fmt.Sprintf("%s: hardcoded source line reference %s is forbidden", prefix, ref))
 	}
-	ledgerSec, _ := findH2Section(invDoc, "验证账本")
+	ledgerSec, _ := findH2Section(invDoc, ledgerSectionNames...)
 	ledgerText := string(invDoc.SectionBody(ledgerSec))
 	if e2eSubheadingRe.MatchString(ledgerText) {
 		errs = append(errs, fmt.Sprintf("%s: ### E2E ledger subsection is forbidden; cross-carrier E2E flows live in %s", prefix, SystemOverview))
@@ -1025,14 +1016,14 @@ func VerifyContract(root string, c Contract, opts VerifyOptions) ([]string, erro
 		if hasE2E {
 			errs = append(errs, fmt.Sprintf("%s: E2E rows are forbidden in the ledger; claim the L3 flow with @covers(E2E-NN) in a test", prefix))
 		}
-		if hasFT && !slices.Equal(headers, []string{"ID", "Seam 与上游锚点", "规则与防线"}) {
-			errs = append(errs, fmt.Sprintf("%s: FT table header must be `| ID | Seam 与上游锚点 | 规则与防线 |`", prefix))
+		if hasFT && !isCanonicalFTHeaders(headers) {
+			errs = append(errs, fmt.Sprintf("%s: FT table header must be `| ID | Seam 与上游锚点 | 规则与防线 |` or `| ID | Seam & Upstream Anchors | Rules & Rejects |`", prefix))
 		}
-		if hasPBT && !slices.Equal(headers, []string{"ID", "不变量锚点", "ForAll", "Hold"}) {
-			errs = append(errs, fmt.Sprintf("%s: PBT table header must be `| ID | 不变量锚点 | ForAll | Hold |`", prefix))
+		if hasPBT && !isCanonicalPBTHeaders(headers) {
+			errs = append(errs, fmt.Sprintf("%s: PBT table header must be `| ID | 不变量锚点 | ForAll | Hold |` or `| ID | Invariant Anchor | ForAll | Hold |`", prefix))
 		}
 	}
-	boundarySec, _ := findH2Section(invDoc, "契约边界")
+	boundarySec, _ := findH2Section(invDoc, boundarySectionNames...)
 	boundary := sectionBodyExcludingCode(invDoc, boundarySec)
 	errs = append(errs, VerifyHeader(root, c, boundary)...)
 	modules := opts.Modules
@@ -1054,7 +1045,7 @@ func VerifyContract(root string, c Contract, opts VerifyOptions) ([]string, erro
 		}
 	}
 	if len(invariantBullets(body)) == 0 {
-		errs = append(errs, fmt.Sprintf("%s: 契约边界 must include a non-empty `### 不变量与禁止漂移` subsection", prefix))
+		errs = append(errs, fmt.Sprintf("%s: 契约边界 must include a non-empty `### 不变量与禁止漂移` (or `### Invariants & Non-Negotiables`) subsection", prefix))
 	}
 	fileSlug := strings.TrimSuffix(strings.TrimSuffix(filepath.Base(c.Path), ".md"), "-contract")
 	if c.Slug != fileSlug || !SlugRe.MatchString(c.Slug) {

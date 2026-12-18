@@ -34,11 +34,26 @@ var (
 	SlugRe              = regexp.MustCompile(`\A[a-z][a-z0-9]*(?:-[a-z0-9]+)*\z`)
 	CheckIDRe           = regexp.MustCompile(`\A(?:[a-z][a-z0-9-]*/(?:FT|PBT)|E2E)-` + pyre.DigitClass + `{2}\z`)
 	PathSymbolRe        = regexp.MustCompile(`([A-Za-z0-9_./-]+\.(?:go|py|rs|ps1|sh|ts|tsx|js))` + pyre.SpaceClass + `*::` + pyre.SpaceClass + `*([A-Za-z_][A-Za-z0-9_:./-]*)`)
-	StorageSubheadingRe = regexp.MustCompile(`\A### 存储模型(?:[：:].*)?\n?\z`)
-	CodeIdentifierRe    = regexp.MustCompile(`\A[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*\z`)
-	TestPathRe          = regexp.MustCompile(`(?:^|/)tests?(?:/|$)|_test\.(?:go|py)$|\.(?:test|spec)\.tsx?$|(?:^|/)test_[^/]*\.py$|\.tests\.ps1$`)
-	SeamFullRe          = regexp.MustCompile(`\A([a-z][a-z0-9-]*)#([a-z][a-z0-9-]*)\z`)
-	seamCoreRe          = regexp.MustCompile(`([a-z][a-z0-9-]*)#([a-z][a-z0-9-]*)`)
+	StorageSubheadingRe = regexp.MustCompile(`(?m)^### (?:存储模型|Storage Model)(?:[：:].*)?[ \t]*$`)
+
+	boundarySectionNames = []string{"契约边界", "Contract Boundary"}
+	designSectionNames   = []string{"设计图", "Design Diagrams"}
+	ledgerSectionNames   = []string{"验证账本", "Verification Ledger"}
+	expectedH2SectionsZH = []string{"1. 契约边界", "2. 设计图", "3. 验证账本"}
+	expectedH2SectionsEN = []string{"1. Contract Boundary", "2. Design Diagrams", "3. Verification Ledger"}
+	invariantHeadingRe   = regexp.MustCompile(`(?m)^### (?:不变量与禁止漂移|Invariants & Non-Negotiables)[ \t]*$`)
+	canonicalFTHeaders   = [][]string{
+		{"ID", "Seam 与上游锚点", "规则与防线"},
+		{"ID", "Seam & Upstream Anchors", "Rules & Rejects"},
+	}
+	canonicalPBTHeaders = [][]string{
+		{"ID", "不变量锚点", "ForAll", "Hold"},
+		{"ID", "Invariant Anchor", "ForAll", "Hold"},
+	}
+	CodeIdentifierRe = regexp.MustCompile(`\A[A-Z][A-Za-z0-9]*[a-z][A-Za-z0-9]*\z`)
+	TestPathRe       = regexp.MustCompile(`(?:^|/)tests?(?:/|$)|_test\.(?:go|py)$|\.(?:test|spec)\.tsx?$|(?:^|/)test_[^/]*\.py$|\.tests\.ps1$`)
+	SeamFullRe       = regexp.MustCompile(`\A([a-z][a-z0-9-]*)#([a-z][a-z0-9-]*)\z`)
+	seamCoreRe       = regexp.MustCompile(`([a-z][a-z0-9-]*)#([a-z][a-z0-9-]*)`)
 
 	checkIDCoreRe    = regexp.MustCompile(IDPattern)
 	checkRangeSepRe  = regexp.MustCompile(`\A` + pyre.SpaceClass + `*(?:-|–|\.\.)` + pyre.SpaceClass + `*(` + IDPattern + `)`)
@@ -605,6 +620,28 @@ func cleanIdentity(value string) string {
 		return pyTrimSpace(spans[0])
 	}
 	return pyTrimSpace(value)
+}
+
+func isCanonicalFTHeaders(headers []string) bool {
+	for _, want := range canonicalFTHeaders {
+		if slices.Equal(headers, want) {
+			return true
+		}
+	}
+	return false
+}
+
+func isCanonicalPBTHeaders(headers []string) bool {
+	for _, want := range canonicalPBTHeaders {
+		if slices.Equal(headers, want) {
+			return true
+		}
+	}
+	return false
+}
+
+func isInvariantHeadingLine(line string) bool {
+	return invariantHeadingRe.MatchString(line)
 }
 
 func findH2Section(doc *mdmodel.Doc, names ...string) (mdmodel.Section, bool) {

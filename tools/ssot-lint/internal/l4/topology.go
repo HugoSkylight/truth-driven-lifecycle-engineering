@@ -485,7 +485,7 @@ func syntaxFindings(chart StateChart) ([]string, []string) {
 func declaredInvariants(body string) []string {
 	inventory := InventoryText(body)
 	doc := mdmodel.Parse("", []byte(inventory))
-	sec, ok := findH2Section(doc, "契约边界")
+	sec, ok := findH2Section(doc, boundarySectionNames...)
 	if !ok {
 		return nil
 	}
@@ -505,11 +505,9 @@ func invariantSubsectionBody(boundary string) string {
 	lines := strings.Split(normalizeNewlinesStr(boundary), "\n")
 	start := -1
 	for i, line := range lines {
-		if strings.HasPrefix(line, "### 不变量与禁止漂移") {
-			if strings.Trim(line[len("### 不变量与禁止漂移"):], " \t") == "" {
-				start = i + 1
-				break
-			}
+		if isInvariantHeadingLine(line) {
+			start = i + 1
+			break
 		}
 	}
 	if start < 0 {
