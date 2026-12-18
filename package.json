@@ -37,7 +37,8 @@
     ".opencode/",
     "LICENSE",
     "NOTICE.md",
-    "README.md"
+    "README.md",
+    "README.zh-CN.md"
   ],
   "scripts": {
     "test": "node --test bin/ssotctl.test.mjs test/tdle-contract.test.mjs",

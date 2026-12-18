@@ -401,7 +401,15 @@ test("every relative Markdown link across TDLE skills resolves inside the reposi
   const broken = [];
   const escaped = [];
 
-  for (const mdFile of walkMarkdownFiles(SKILLS_DIR)) {
+  const mdTargets = [
+    ...walkMarkdownFiles(SKILLS_DIR),
+    path.join(REPO_ROOT, "README.md"),
+    path.join(REPO_ROOT, "README.zh-CN.md"),
+    path.join(REPO_ROOT, "NOTICE.md"),
+    path.join(REPO_ROOT, "tools/ssot-lint/README.md"),
+  ];
+
+  for (const mdFile of mdTargets) {
     const stripped = fs.readFileSync(mdFile, "utf8").replace(FENCE_RE, "");
     for (const match of stripped.matchAll(MD_LINK_RE)) {
       const rawTarget = match[1].trim().split(/\s+/)[0];
@@ -434,7 +442,7 @@ test("TDLE contains zero monorepo-specific or product-specific path leaks", () =
     /\brelease\/client-/,
   ];
 
-  const INSTALL_TARGET_OWNERS = /^(?:README\.md|cli\/internal\/skillinstall\/|cli\/internal\/cli\/init(?:_test)?\.go$)/;
+  const INSTALL_TARGET_OWNERS = /^(?:README(?:\.[A-Za-z-]+)?\.md|cli\/internal\/skillinstall\/|cli\/internal\/cli\/init(?:_test)?\.go$)/;
 
   const hits = [];
   for (const file of walkFiles(REPO_ROOT)) {
