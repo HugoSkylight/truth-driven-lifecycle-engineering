@@ -26,7 +26,7 @@ description: 新增或修改前端视觉 token、布局、组件外观与交互�
 1. 确定 surface，读取目标目录最近的 `AGENTS.md` 与对应 `DESIGN.md`；先扫描目标目录已有 token、组件与同类实现并复用，不另起第二套约定。
 2. 需要新视觉值时，先在绑定的 CSS `:root` 增加自定义属性，再在 `DESIGN.md` 的 frontmatter 同步等值，最后在组件里引用；颜色可写 `#hex`、`rgb()`、Shadcn HSL 通道或 `oklch()`，校验按 sRGB 通道误差不超过 2、圆角误差不超过 0.5px 比较。
 3. 改动 `DESIGN.md` 时同步更新对应 H2 说明与 `Do's and Don'ts`；组件条目只用闭集属性并保证前景背景对比度。
-4. 实现 UI：保留 loading、empty、error、forbidden、partial-data 状态；控件语义化、键盘可达、焦点可见。涉及图标规范、渐进披露、多级菜单状态机或动效精修时单跳读取 [Interaction & Motion Invariants](references/interaction-and-motion.md)。
+4. 实现 UI：保留 loading、empty、error、forbidden、partial-data 状态；控件语义化、键盘可达、焦点可见。涉及组件选型、布局/排版/表单细节或去 AI 味自查时单跳读取 [UI Checklist & Component Usage](references/ui-checklist-and-usage.md)；涉及图标规范、渐进披露、多级菜单状态机或动效精修时单跳读取 [Interaction & Motion Invariants](references/interaction-and-motion.md)。
 5. 运行静态检查与真实渲染检查（见 Verification），发现错位、溢出或重叠当场修复。
 
 ## Verification
