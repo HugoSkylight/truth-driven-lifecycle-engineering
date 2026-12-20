@@ -40,12 +40,17 @@ description: 把已接受的 L4 Contract 与 L3 seam 组织为 Delivery Plan 与
    - `Delivery DAG` 表使用 `Modules`（可填 `1..N` 个耦合 L3 模块）+ `Write surface`（物理目录/文件列表）+ `Contract / checks`（认领的 `<contract>/(FT|PBT)-NN`；L3 跨载体 `E2E-NN` 不在 Plan 认领，由根 MR 的 Live 证据兑现）+ `Regression checks`（只运行不认领的 `<contract>/(FT|PBT)-NN`）。
    - **同波次并行互斥（`principle-separate-before-serializing-shared-state`）**：无相互 `Depends on` 依赖而可同波次并行的两个 Unit，其 `Write surface` 路径前缀与认领的 `<contract>/(FT|PBT)-NN` 严禁重叠。
    - **覆盖自动推导**：契约覆盖核算按 `ledger - claimed` 自动推导（不在 Parent 手工维护第二份覆盖台账）；`Contracts:` 下顶格列表项声明本 Plan 的实现范围，只读回归契约不计入本 Plan 延后项。
-3. **单表单一事实源（砍掉强制子票双向抄写）**：
-   - Parent Plan 的 `Delivery DAG` 表最后一列为 `Track (!MR or #Child)`：默认直接以父票单表 + `!MR` 追踪状态，不建冗余 Child Issue；确需跨人异步派单建 `#Child` 时，子票只写指向父票行与契约的指针，不再双向重复抄写 `Modules / Checks / Depends on / Blocks`。
+3. **单表状态源 + Unit 全量自洽上下文（Cross-Machine Self-Contained Context）**：
+   - Parent Plan 的 `Delivery DAG` 表最后一列为 `Track (!MR or #Child)`：DAG 状态、依赖与覆盖以父票单表为单一事实源，不在子票重复抄写动态进度。
+   - **硬要求：每个拆出的 Unit（无论建 `#Child` 还是写在父票 Unit brief）必须包含冷启动新机器所需的全部上下文**，确保零聊天历史的异地 Agent 仅凭本票 + 仓库即可零猜测执行，必含 4 块：
+     1. **Upstream & Design Anchors**：关联业务 Issue、评审定稿原型/截图锚点、L2–L4 Contract 与 `DESIGN.md` 路径；
+     2. **Codebase Anchors**：现网已有文件、符号、RPC/Schema 与须复用的模块/函数（避免新机器重复摸底）；
+     3. **Locked Decisions & Interaction/Visual Specs**：评审已锁定但落在 L4 `Implementation freedom` 的交互/视觉细则、文案口径，以及明确的一期 vs 二期裁剪边界；
+     4. **Redlines & Non-goals**：明确禁改面与工程红线（如不得重写既有状态机、设计 Token/lint 红线、前后端命令 1:1 校验等）。
 4. **声明 MR 树。** `Design baseline` 的 `Target` 是集成分支和基线。`Delivery carrier` 指向完整 US 或功能及唯一根 MR；尚未开根 MR 时写 `none`。子行可用 `Target` 指向父 Unit 分支，留空继承集成分支。`Depends on` 是实施依赖，不从 MR target 推断。只有根 MR 指向默认分支。
    - 依赖 Unit 的合入提交必须先到达后继的 target。若子 MR 指向父 Unit 分支，子 Unit 不得直接或间接等待该父 Unit 完成，否则两者互等。需要父 Unit 先合入时，后继应从已包含父提交的集成分支开工。
 
-发布前对照上述规则逐项自检 DAG 无环、同波次写面/认领互斥与目标分支一致。
+发布前对照上述规则逐项自检 DAG 无环、同波次写面/认领互斥、目标分支一致，以及**每个 Unit 在零聊天历史的新机器上仅凭本票 + 仓库即可零猜测执行（无隐含口头上下文遗留在当前会话）**。
 
 ## Resolve planning uncertainty
 

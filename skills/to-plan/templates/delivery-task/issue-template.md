@@ -2,7 +2,14 @@
 
 Parent: `#<plan-iid>` · Unit: `U-XX`
 
-本 Task 只是指针。Modules、Write surface、Contract checks、Regression checks、Depends on 和 Target 以 Parent `Delivery DAG` 的 `U-XX` 行为准。Agent 默认直接用该行派发，不建 Child Issue。任务 brief 限定必要读取和验证范围，确保单个子代理在一次上下文内完成含返工的闭环（预算由宿主模型与消费仓库 `AGENTS.md` 决定）。
+> 动态进度与依赖以 Parent `Delivery DAG` 的 `U-XX` 行为单一事实源（不在此重复维护进度表）；下方 Context Pack 必须包含**零聊天历史的新机器冷启动所需的全部上下文**，确保异地 Agent 仅凭本票 + 仓库即可零猜测闭环（预算由宿主模型与消费仓库 `AGENTS.md` 决定）。
+
+## Context Pack (Self-Contained)
+
+- **Upstream & Design Anchors**：`<关联业务 Issue / 定稿原型或截图评论锚点 / L2-L4 Contract 与 DESIGN.md 路径>`
+- **Codebase Anchors**：`<现网已有文件、符号、RPC/Schema 与必须复用的既有模块/投影函数，避免新机器重复摸底>`
+- **Locked Decisions & Specs**：`<评审已锁定但落在 L4 Implementation freedom 内的交互/视觉细则、文案口径、以及明确的一期 vs 后续分期裁剪边界>`
+- **Redlines & Non-goals**：`<明确禁改范围与工程红线，如不得重写既有状态机、设计 Token/lint 红线、接口/命令 1:1 校验等>`
 
 ## Verification
 
@@ -16,5 +23,5 @@ Parent: `#<plan-iid>` · Unit: `U-XX`
 
 - [ ] 写面未越出 Parent 中本 Unit 的 `Write surface`，或越界已返回设计 owner
 - [ ] 本 Unit 认领的局部检查通过；只有必须在汇合后才能执行的集成检查交根 MR 实跑
-- [ ] MR source/target/head 与 pipeline 已回读
+- [ ] MR source/target/head 与 pipeline 已回读，并回写 Parent `Delivery DAG` 状态
 - [ ] 失败、跳过与环境限制已如实报告

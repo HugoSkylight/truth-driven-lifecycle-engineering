@@ -184,6 +184,15 @@ test("TDLE ships the exact closed set of 16 skills with valid YAML frontmatter a
   assert.match(fs.readFileSync(path.join(REPO_ROOT, "NOTICE.md"), "utf8"), /Lauren Tan/);
 });
 
+test("implementation and bug-fix guidance require one regression test per verified problem", () => {
+  const implement = fs.readFileSync(path.join(SKILLS_DIR, "implement/SKILL.md"), "utf8");
+  const bugFix = fs.readFileSync(path.join(SKILLS_DIR, "engineering-playbooks/playbooks/bug-fix.md"), "utf8");
+  assert.match(implement, /逐问题回归闭环/);
+  assert.match(implement, /每个条目都必须绑定至少一个可区分的自动化用例/);
+  assert.match(bugFix, /每个问题都要保留原失败信号/);
+  assert.match(bugFix, /对应的正常或恢复路径/);
+});
+
 test("TDLE OpenCode plugin entry exports only factory functions, registers skills path, and honors SSOT repo and session hook toggle", async () => {
   const tdlePkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
   assert.equal(tdlePkg.type, "module");

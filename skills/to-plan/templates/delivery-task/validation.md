@@ -3,7 +3,7 @@
 ## 1. Ownership
 
 - Parent Plan 只组织一次完整交付；不拥有 Contract、AC 或模块架构正文。
-- Parent `Delivery DAG` 表是 Unit 字段的唯一事实源；Child Task（按需）只写指针。
+- Parent `Delivery DAG` 表是 Unit 动态状态与依赖的唯一事实源；每个 Unit（无论建 Child Task 还是写在父票 Unit brief）必须携带完整自洽的 `Context Pack`（Upstream & Design Anchors、Codebase Anchors、Locked Decisions & Specs、Redlines & Non-goals），确保零聊天历史的跨机 Agent 可零猜测执行，但不重复抄写动态 DAG 进度。
 - MR/CI/Ops 保存当次运行输出；不生成治理 Evidence 对象。
 
 ## 2. Design-before-DAG gate
@@ -24,14 +24,14 @@
 - 依 [Unit 拆分规则](../../SKILL.md)，单个完整闭环不拆票；确有共享接缝阻塞时才设置 `U-00`。
 - 强耦合模块可同 Unit。修改 `<<seam>>` 时同步迁移全部调用方并删除旧 API。实现与认领测试不能分给不同 Unit。
 - 每个 Unit 至少认领一项 `<contract>/(FT|PBT)-NN`。`Regression checks` 仅用于复跑，不算认领。
-- 计划确认单个子代理凭任务指针可在一次上下文内完成完整闭环（预算由宿主模型与消费仓库 `AGENTS.md` 决定），含取证和返工。根 MR 的完整 Review 同样预留余量。
+- 计划确认单个子代理凭本 Unit 的自洽 `Context Pack` + 仓库可在一次上下文内完成完整闭环（预算由宿主模型与消费仓库 `AGENTS.md` 决定），含取证和返工；零聊天历史的新机器不需要回溯原会话即可零猜测执行。根 MR 的完整 Review 同样预留余量。
 - 同波次（无相互 `Depends on`）的 Unit 的 `Write surface` 路径前缀不得重叠，认领的
   `<contract>/(FT|PBT)-NN` 不得重叠。
 - 依赖只来自真实先后关系；DAG 不得有环。不先写全链路 fake 再逐个替换，按依赖顺序直接交付真实实现。
 
 ## 4. Publication
 
-发布前人工或由评审检查 DAG 无环、同波次 `Write surface` 与认领 `FT/PBT` 互斥、以及 `Target` 指向一致。
+发布前人工或由评审检查 DAG 无环、同波次 `Write surface` 与认领 `FT/PBT` 互斥、`Target` 指向一致，以及每个 Unit 的 `Context Pack` 满足冷启动跨机自洽（无隐含交互细节、现网锚点或红线遗留在原会话）。
 
 发布后通过原生 CLI 与 Git ancestry 实时核对前沿：
 

@@ -24,6 +24,7 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 ## Small implementation loop & 三层 Proof
 
 - **Red-first 反假绿**：写入前查既有实现与最近测试，优先增强断言或扩展用例；认领的 `E2E/FT/PBT` 先落地并附单行 `@covers(...)` 反向认领，确认因目标行为缺口变红后再写生产代码。拒绝空函数体、无断言/常量断言/无条件跳过或缺少四语言 `PBT` 原生锚点的假实现。不修改或弱化未认领冻结断言。
+- **逐问题回归闭环**：把本次已验证的问题逐项登记为回归条目。每个条目都必须绑定至少一个可区分的自动化用例，保留修复前能复现原失败信号的 RED 证据，修复后通过同一断言，并覆盖对应的正常路径或恢复路径。不能用一个笼统的通过断言代替多个问题，也不能把无法复现的现象标成已修复。
 - **三层实证（按[变更验证](references/validation.md)选层，风险触发器不得豁免）**：
   1. **Static**：编译（含受影响平台交叉编译）、类型检查、lint 与[变更验证](references/validation.md#gate-命令清单)适用门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；
   2. **Behavior**：原生 runner 实跑 `@covers` 认领测试（每条精确 `pass` 且 `skip == 0`）；
