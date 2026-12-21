@@ -12,6 +12,8 @@ Traditional SDLC assumes the same human team holds implicit context across requi
 
 TDLE replaces prose wishful thinking with explicit Single-Source-of-Truth (SSOT) ownership, **zero reverse dependency** on your repository, a pure-Go local multi-harness runtime (`ssotctl`), an optional standalone multi-language contract and anti-hollow-test verifier ([`tools/ssot-lint/`](tools/ssot-lint/)), and a closed set of **16 lifecycle skills**, **31 engineering principles**, and **12 execution playbooks**. Delete TDLE anytime and your repository continues to build and pass CI 100% independently.
 
+![TDLE Architecture Overview](assets/tdle-architecture.png)
+
 ---
 
 ## Why TDLE Is Different
@@ -181,9 +183,15 @@ ssotctl init
 - `--scope user`: Installs the same layout under `~` across all local repositories.
 - Restricted network environments can pass `--proxy <host:port>` to `install.sh` or set `TDLE_PROXY` / `SSOTCTL_PROXY` / `HTTPS_PROXY`.
 
-### Option 2: `npx` One-Liner (Node.js 18+)
+### Option 2: `skills.sh` or `npx` One-Liner (Node.js 18+)
 
-Downloads the matching prebuilt `ssotctl` binary from GitHub Releases, verifies `SHA256SUMS`, and initializes TDLE:
+Install all 16 lifecycle skills into Claude Code, Codex, Cursor, OpenCode, or Antigravity via the [skills.sh directory](https://www.skills.sh/hugoskylight/truth-driven-lifecycle-engineering):
+
+```bash
+npx skills add HugoSkylight/truth-driven-lifecycle-engineering
+```
+
+Or download the matching prebuilt `ssotctl` binary from GitHub Releases, verify `SHA256SUMS`, and initialize TDLE directly:
 
 ```bash
 cd /path/to/your-project

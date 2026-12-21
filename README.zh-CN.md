@@ -12,6 +12,8 @@
 
 TDLE 用清晰归属的分层真源（SSOT）替代口头叮嘱，遵循**零反向依赖原则**（不强迫业务仓在 CI 安装插件或写私有配置），通过 GitHub Releases 公开分发预编译跨平台本地协同运行时 `ssotctl` 与可选独立中立契约检查器 [`tools/ssot-lint/`](tools/ssot-lint/)，配套 **16 个闭集技能**、**31 条工程判断原则**与 **12 套执行剧本**。随时卸载 TDLE，业务仓库依然 100% 独立构建并通过 CI。
 
+![TDLE 全景架构图](assets/tdle-architecture-zh.png)
+
 ---
 
 ## 核心差异点
@@ -179,9 +181,15 @@ ssotctl init
 - `--scope user`：安装至用户主目录 `~`，本机所有仓库通用。
 - 代理支持：受限网络可传 `install.sh --proxy <host:port>`，或设置环境变量 `TDLE_PROXY` / `SSOTCTL_PROXY` / `HTTPS_PROXY`。
 
-### 方式二：通过 `npx` 直接初始化（Node.js 18+）
+### 方式二：通过 `skills.sh` 或 `npx` 直接安装（Node.js 18+）
 
-启动器自动从公开 GitHub Releases 拉取当前版本预编译二进制、校验 SHA-256 并执行初始化：
+通过 [skills.sh 索引页](https://www.skills.sh/hugoskylight/truth-driven-lifecycle-engineering) 一键将全部 16 个技能安装至 Claude Code、Codex、Cursor、OpenCode、Antigravity 等宿主：
+
+```bash
+npx skills add HugoSkylight/truth-driven-lifecycle-engineering
+```
+
+或使用 `npx` 从公开 GitHub Releases 自动拉取当前版本预编译 `ssotctl` 二进制、校验 SHA-256 并执行初始化：
 
 ```bash
 cd /path/to/your-project
