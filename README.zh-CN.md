@@ -150,6 +150,8 @@ ssot-lint readiness --verify-implementation docs/contracts/order-core-contract.m
 
 若 `FT-02` 未被任何测试认领、`@covers(...)` 指向不存在的条目、测试函数是 `pass` 或无失败路径的空壳断言，或 `PBT-01` 缺少真实属性生成器（`@given` / `rapid` / `fc.assert` / `proptest!`），`ssot-lint` 直接以退出码 `1` 阻断并输出精确违规码。
 
+![ssot-lint 机械拦截假绿测试与修复收绿演示](assets/tdle-anti-fake-green-demo.gif)
+
 ---
 
 ## 安装（公开源预编译二进制，零 Go 编译）

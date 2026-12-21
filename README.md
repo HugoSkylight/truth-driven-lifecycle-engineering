@@ -152,6 +152,8 @@ ssot-lint readiness --verify-implementation docs/contracts/order-core-contract.m
 
 If an agent leaves `FT-02` unclaimed, points `@covers(...)` at a non-existent ID, writes `def test_ft02(): pass` with no failing assertion, or claims `PBT-01` without a real property generator (`@given` / `rapid` / `fc.assert` / `proptest!`), `ssot-lint` exits `1` with an exact rule code.
 
+![ssot-lint catching fake-green tests and passing after real assertions](assets/tdle-anti-fake-green-demo.gif)
+
 ---
 
 ## Installation (Zero Compile, Prebuilt Public Binaries)
