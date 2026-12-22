@@ -19,7 +19,8 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 
 - 开工前读 Contract 的[接线声明](../truth-mode/references/seam-wiring.md)与三节契约（仓库接入独立 `ssot-lint` 时可跑 `ssot-lint readiness [--check <ID> ...] <contract paths...>` 做设计预检）。
 - 代码与测试落地后收口阶段按项目门禁核验 `@covers(...)` 真实非空壳断言与反假绿（接入 `ssot-lint` 时跑 `ssot-lint readiness --verify-implementation [--check <ID> ...] <contract paths...>`）。
-- 委派实现子代理前，读取 [`worker.md`](../truth-mode/worker.md) 与 [`contract-coder`](references/personas/contract-coder.md) 全文：把 `worker.md` 全文贴在 brief 开头，再原样传 `contract-coder` 全文、resolved scope 与 `Contract/E2E/FT/PBT/EX` 指针，并把“按复用、质量、效率交回应用数与跳过数”写成交付项。
+- **仓库 Lint 与代码质量预检**：写代码或派发子代理前，按受影响语言与写面识别仓库已配置的 lint 与代码质量规则——排查 `AGENTS.md` / 项目门禁文档、`Makefile` / CI 的 lint 与 `quality-changed-check` 等目标，以及语言/质量配置（如 `.golangci.yml`、`pyproject.toml`/`ruff.toml`、`eslint`/`oxlint`/`stylelint`、`clippy`/`Cargo.toml`、`ast-grep`、`lizard`/`jscpd` 复杂度与重复率配置、注释与层序检查）。提炼精简的**硬约束摘要**随 brief 透传：关键规则、显式数值阈值（圈复杂度、函数 NLOC、参数个数、嵌套深度、单文件长度、重复率、覆盖率、注释规则等）、配置文件路径指针与受影响面可执行命令（不整篇粘贴配置文件）；若仓库未配置，显式标注“无额外仓库 lint/质量配置”，不凭空造规则。
+- 委派实现子代理前，读取 [`worker.md`](../truth-mode/worker.md) 与 [`contract-coder`](references/personas/contract-coder.md) 全文：把 `worker.md` 全文贴在 brief 开头，再原样传 `contract-coder` 全文、resolved scope、`Contract/E2E/FT/PBT/EX` 指针以及上述**仓库 Lint 与代码质量规则摘要（规则、数值阈值、配置路径指针与受影响验证命令）**（对齐 `worker.md`“brief 门槛即全部门槛”），并把“按复用、质量、效率交回应用数与跳过数”写成交付项。
 
 ## Small implementation loop & 三层 Proof
 
@@ -43,7 +44,7 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 2. **行为层收绿**：写最小生产实现，跑绿认领的 `FT/PBT` 与可在当前 target 实跑的 `E2E`。
 3. **本地轻量自检**：收绿后由当前执行者直接复查 diff，清理死分支、冗余包装、多余注释与冗余测试，不另派子代理；仅当 diff 跨多模块较复杂或需存量反补丁债体检时再按需读取 [`unslop (code)`](../unslop/references/code.md#档-1增量-diff-局部简化原地行为保持)。
 4. **复跑受影响检查**：重跑认领测试与编译（含受影响平台交叉编译）。
-5. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）与[变更验证](references/validation.md#gate-命令清单)命中的门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时跑正式变异。
+5. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）、开工前识别的仓库 lint 与代码质量门禁（如语言原生 linter、`quality-changed-check` 复杂度/重复率/覆盖率、已配置的注释与层序检查）以及[变更验证](references/validation.md#gate-命令清单)命中的其它门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时跑正式变异。
 6. **按风险分级评审**：单仓需求明确且测试/CI 门禁全绿的常规改动，直接交确定性测试与 CI 兜底收口，**不强行跳读 [`code-review`](../code-review/SKILL.md) 或另派评审子代理**；仅当改动触及跨模块契约、高危安全/并发状态机、MR 树根 MR 收口或用户明确要求评审时，派 **1 次**独立高阶评审（只修确认属实的 `blocker`/`should`，`nit` 写理由 `dismissed`，修复后复验即收口，不循环多轮；分歧未决升级 [`council`](../truth-mode/workflows/council.md) / [`interrogate`](../truth-mode/workflows/interrogate.md)）。
 7. **提交与看护**：按 [`ship-workflow`](../ship-workflow/SKILL.md) 同步 target、提交与开 MR（描述按 [submit.md](../ship-workflow/references/submit.md) 写清问题、边界、风险与三层 Proof），按 [babysit](../engineering-playbooks/playbooks/babysit.md) 看护至 merge-ready 停步；获合入授权后合入并回读祖先可达性；需体验验收交 [`ux-acceptance`](../ux-acceptance/SKILL.md)，收尾可调 [`retro`](../retro/SKILL.md)。
 

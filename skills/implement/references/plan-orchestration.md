@@ -13,7 +13,7 @@
 ## 2. Frontier 派发、并行隔离与 `session_skip_set`
 
 - 从原生 Issue/PR/MR 与 `git merge-base --is-ancestor` 实时核对 `RUNNABLE` frontier（若消费仓自有 `make plan-check` 可同步运行）：依赖 MR 必须对应目标 Task、已合入声明 target 且祖先可达（关 Issue、错 target MR 或“done”文字均不解锁依赖）。
-- 依赖满足且写面与认领账本项互不重叠的 Unit 使用独立 worktree 并行；执行者间只传 context pointers（Contract 路径、Issue/iid、commit、`E2E/FT/PBT` ID）。
+- 依赖满足且写面与认领账本项互不重叠的 Unit 使用独立 worktree 并行；执行者间只传 context pointers（Contract 路径、Issue/iid、commit、`E2E/FT/PBT` ID）以及该 Unit 写面命中的仓库 lint/代码质量规则与数值阈值摘要（附配置路径指针与验证命令，无则显式标明）。
 - 每轮派发前从 `RUNNABLE` 扣除已有活跃代理/占用工作树的 Unit 与 `session_skip_set`，得 `effective_runnable`。`session_skip_set` 仅存当前会话（记录 Unit ID、人工介入原因、owner 与恢复条件），绝不视为 `done` 或解锁后继。
 - Unit 级人工等待按 `ship-workflow` 写入阻塞评论或切换消费仓 `gitlab_issue_status_labels` 绑定为 `blocked` 的既有 label（不新造 label）。`effective_runnable` 为空且存在未恢复 skip Unit 时停止整个 Plan Goal 交还 Human；恢复后重读 live frontier。
 - 环境受限检查记 `NOT_RUN`（owner、原因、真实执行计划），不计入 Unit 完成或根 MR 收口，Plan Closeout 时仍须实跑。

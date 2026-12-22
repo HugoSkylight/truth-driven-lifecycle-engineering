@@ -1,4 +1,4 @@
 interface:
   display_name: "Implement"
   short_description: "Implement accepted tasks with scoped verification"
-  default_prompt: "Use $implement; when delegating a unit coder, load references/personas/contract-coder.md in full and pass it verbatim with the resolved scope."
+  default_prompt: "Use $implement; detect repo lint/quality configs and numeric thresholds for the affected surface, and when delegating a unit coder load references/personas/contract-coder.md in full and pass it verbatim with the resolved scope and the detected rules/thresholds digest."

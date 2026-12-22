@@ -193,6 +193,19 @@ test("implementation and bug-fix guidance require one regression test per verifi
   assert.match(bugFix, /对应的正常或恢复路径/);
 });
 
+test("implement preflight detects repo lint/quality thresholds and forwards them in delegation briefs", () => {
+  const implement = fs.readFileSync(path.join(SKILLS_DIR, "implement/SKILL.md"), "utf8");
+  const coder = fs.readFileSync(
+    path.join(SKILLS_DIR, "implement/references/personas/contract-coder.md"),
+    "utf8",
+  );
+  assert.match(implement, /仓库 Lint 与代码质量预检/);
+  assert.match(implement, /数值阈值/);
+  assert.match(implement, /随 brief 透传|规则、数值阈值、配置路径指针与受影响验证命令/);
+  assert.match(coder, /仓库 Lint 与代码质量规则摘要/);
+  assert.match(coder, /主动满足 brief 透传的 lint 规则与代码质量数值阈值/);
+});
+
 test("TDLE OpenCode plugin entry exports only factory functions, registers skills path, and honors SSOT repo and session hook toggle", async () => {
   const tdlePkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
   assert.equal(tdlePkg.type, "module");
