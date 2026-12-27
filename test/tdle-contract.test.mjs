@@ -206,6 +206,26 @@ test("implement preflight detects repo lint/quality thresholds and forwards them
   assert.match(coder, /主动满足 brief 透传的 lint 规则与代码质量数值阈值/);
 });
 
+test("scenario derivation and code-review enforce production reachability, fault budget, and blast-radius bounds", () => {
+  const designMethod = fs.readFileSync(
+    path.join(SKILLS_DIR, "truth-mode/references/design-method.md"),
+    "utf8",
+  );
+  const toContract = fs.readFileSync(path.join(SKILLS_DIR, "to-contract/SKILL.md"), "utf8");
+  const codeReview = fs.readFileSync(path.join(SKILLS_DIR, "code-review/SKILL.md"), "utf8");
+  const rubric = fs.readFileSync(
+    path.join(SKILLS_DIR, "code-review/references/review-rubric.md"),
+    "utf8",
+  );
+  assert.match(designMethod, /### 场景推导与爆炸半径边界/);
+  assert.match(designMethod, /真实入口可达/);
+  assert.match(designMethod, /单故障预算/);
+  assert.match(designMethod, /爆炸半径对等/);
+  assert.match(toContract, /账本场景准入（防假想合成膨胀）/);
+  assert.match(codeReview, /生产可达性门槛（反合成复现陷阱）/);
+  assert.match(rubric, /白盒合成注入反例/);
+});
+
 test("TDLE OpenCode plugin entry exports only factory functions, registers skills path, and honors SSOT repo and session hook toggle", async () => {
   const tdlePkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
   assert.equal(tdlePkg.type, "module");

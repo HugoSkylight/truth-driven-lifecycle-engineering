@@ -37,6 +37,7 @@ description: 把已接受的 L3 深模块、轻量合层档下的 L2 Story，或
    - 测试由测试源码中的 `@covers(<slug>/FT-NN)` / `@covers(<slug>/PBT-NN)` 反向认领；契约禁含物理 `Test` 列或 `### E2E` 子节（跨载体 `E2E-NN` 归 `system-overview.md`）。
    - `### FT` 表头 `| ID | Seam 与上游锚点 | 规则与防线 |`：规则列必填 `Reject: <被拦截的具体错误实现>`，不复述 `Given/When/Then` 步骤；每个 `<<seam>>` 类与 `alt`/`critical` 分支至少被 1 行 `FT` 点名。
    - `### PBT` 表头 `| ID | 不变量锚点 | ForAll | Hold |`：面向状态机、编解码、幂等与并发模块按需填写（四语言原生工具链与静态反假绿锚点读 [pbt-toolchains.md](references/pbt-toolchains.md)）。
+   - **账本场景准入（防假想合成膨胀）**：按[场景推导与爆炸半径边界](../truth-mode/references/design-method.md#场景推导与爆炸半径边界)收敛 `FT` 与 `PBT`——`Reject:` 与 `ForAll` 生成域必须服从真实外部入口可达性与已接受上游不变量，常规模块遵循单故障预算（禁无契约依据的 `≥3` 重独立故障叠加或微秒级相邻系统调用间外部突变注入），不为低爆炸半径的不可达组合扩写契约防线。
    - 全仓 `docs/` 严禁出现源码路径字面量（含 `<path>:<line>`）与 `Test*` / `test_*` 测试函数名。
 
 涉及高风险并发/异步协议（`.qnt`）或无界定理证明（`.lean`）时，单跳读取 [formal-methods.md](references/formal-methods.md)。
