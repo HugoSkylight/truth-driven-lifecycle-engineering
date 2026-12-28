@@ -13,7 +13,7 @@
   - `blocker`（阻断）：目标场景错误、破坏已接受契约 `E2E/FT/PBT`、安全/并发/数据丢失漏洞；必须修复并复验通过。
   - `should`（应修）：真实调用方可达缺陷、违反契约不变量、仓库硬门禁（如零散文注释、模块层序），或本 diff 新增且可删除而不降低覆盖的冗余代码与测试；必须修复或给出上游契约依据。
   - `nit`（拒扩写面）：评审建议新增的罕见旁路假设、违背[场景推导与爆炸半径边界](../../truth-mode/references/design-method.md#场景推导与爆炸半径边界)的白盒合成注入反例（绕过上游不变量喂矛盾输入、微秒级相邻调用间强插外部突变、无契约依据叠加 `≥3` 重独立故障或低爆炸半径极端构造）、未被契约要求的兼容层、顺手重构或扩 scope；**一律写明理由拒绝（`dismissed`）**，防止用无真实生产入口可达链的 `L4` 合成失败阻断合入或把代码越改越肥。删除本 diff 新增冗余的建议不属于 `nit`。
-- **默认单轮收口**：对 `blocker` / `should` 逐项给出 `fixed`、`dismissed`（附反证）或 `escalated` 结论；确认的修复按 [`implement`](../../implement/SKILL.md#unit-生命周期与收口位置) 单轮收口（含实质代码变更增量的 `unslop (code)` 与适用复验）即完成，不默认循环跑多轮复审。仅在 `blocker` 证据分歧未决或用户显式要求时升级 **[`council`](../../truth-mode/workflows/council.md)**（多模型独立只读会审，仅使用个人配置 `ssot-models.md` 中绑定的独立高阶推理评审模型，不以低阶模型凑数）。
+- **默认单轮收口**：对 `blocker` / `should` 逐项给出 `fixed`、`dismissed`（附反证）或 `escalated` 结论；确认的修复按 [`implement`](../../implement/SKILL.md#unit-生命周期与收口位置) 完成适用复验即收口（是否追加 [`unslop`](../../unslop/SKILL.md) 由用户或外层编排按需决定），不默认循环跑多轮复审。仅在 `blocker` 证据分歧未决或用户显式要求时升级 **[`council`](../../truth-mode/workflows/council.md)**（多模型独立只读会审，仅使用个人配置 `ssot-models.md` 中绑定的独立高阶推理评审模型，不以低阶模型凑数）。
 
 ## 评分表
 

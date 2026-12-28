@@ -46,7 +46,7 @@ git log <fixed-point>..HEAD --oneline
      - `should`：真实调用方会触发的 bug、违反契约不变量、模块层序硬规则，或本 diff 新增的可删除冗余（见精简度）；
      - `nit`：评审建议新增的罕见理论旁路、额外防御性兼容、风格偏好或顺手扩写面（scope creep）。
    - **生产可达性门槛（反合成复现陷阱）**：`L4` 脚本/单测跑出失败**不自动构成 `blocker` 或 `should`**——定 `blocker`/`should` 必须先满足[场景推导与爆炸半径边界](../truth-mode/references/design-method.md#场景推导与爆炸半径边界)，指明**真实生产入口可达路径**与实际爆炸半径。凡需绕过上游契约不变量喂“正式上游不会产出的矛盾输入”、用测试桩/数据库触发器在单进程相邻系统调用微秒窗口内强插多步外部变更、或无契约依据叠加 `≥3` 重独立故障才能触发的合成反例，**一律定为 `nit` 并 `dismissed`**，严禁阻断合入或迫使生产代码堆叠特例分支。若外层工作流触发复审，复审范围严格锁定于“上轮未决项 + 本次修复 diff 新引入的真实回归”，禁止对首轮已放行代码逐轮追发明新对抗样例。
-   - **单轮收口**：[`implement`](../implement/SKILL.md) 每条交付路径只跑 **1 轮**独立评审（direct 每 Unit 1 轮，MR 树根 MR 1 轮），只修确认属实的 `blocker` 与 `should`，**对 `nit` 一律写明理由拒绝（`dismissed`）**，严禁为讨好评审顺手扩写面；修复后按 [`implement`](../implement/SKILL.md#unit-生命周期与收口位置) 单轮收口（含实质代码变更增量的 `unslop (code)` 与适用复验）即完成，不再为局部修复循环重派多轮评审。MR 树的修复以新提交落在集成分支。结果只写进 Issue/MR 评论，不在仓库或 MR 正文建立固化的 Review 记录。
+   - **单轮收口**：每条交付路径只跑 **1 轮**独立评审（direct 每 Unit 1 轮，MR 树根 MR 1 轮），只修确认属实的 `blocker` 与 `should`，**对 `nit` 一律写明理由拒绝（`dismissed`）**，严禁为讨好评审顺手扩写面；修复后按 [`implement`](../implement/SKILL.md#unit-生命周期与收口位置) 完成适用复验即收口（是否追加 [`unslop`](../unslop/SKILL.md) 由用户或外层编排按需决定），不再为局部修复循环重派多轮评审。MR 树的修复以新提交落在集成分支。结果只写进 Issue/MR 评论，不在仓库或 MR 正文建立固化的 Review 记录。
 3. **按需 [`council`](../truth-mode/workflows/council.md) 多模型独立会审**：仅当主控与 Reviewer 对 `blocker` 无法凭代码/测试证据达成一致，或用户显式要求时，才升级 [`council`](../truth-mode/workflows/council.md)（多模型独立只读会审），由 `arbitration` 角色绑定的高阶裁决模型对照事实 owner 与证据核实裁决。
 
 ## 4. 汇总与边界

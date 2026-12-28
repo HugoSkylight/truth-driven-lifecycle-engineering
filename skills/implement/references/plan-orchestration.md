@@ -23,7 +23,7 @@
 全部 Unit `done` 且 `CARRIER` 为 `runnable` 时准备根 MR（已存在则更新，不再新开）。集成、取证、评审及返修各自须在单个子代理上下文内留余量完成；装不下回 [`to-plan`](../../to-plan/SKILL.md) 重拆切片，不缩减验证或拆散评审。
 
 1. 同步默认分支并固定根 base：`git merge-base origin/<default> <集成分支 head>`，以完整 diff 取证。
-2. 实跑 Plan 认领的全部 `E2E/FT/PBT`（含完整 US 的 Live 证据）；行为绿后仅对集成新增或受集成影响的实质代码执行 [`unslop (code)`](../../unslop/references/code.md) 并复验；运行仓库自有契约门禁（或独立 `ssot-lint readiness --verify-implementation`）及基于根 base 的确定性门禁；任何适用检查失败或 `NOT_RUN` 均不得进入 merge-ready。
-3. 完整 diff 命中风险触发器时执行正式变异，再对照 US/AC、Contract 与实证派 **1 次**完整独立 [`code-review`](../../code-review/SKILL.md)。
-4. 确认的 `blocker`/`should` 以新提交修在集成分支，不改写已合入的 Unit；产生实质代码改动后对本轮增量执行 `unslop (code)` 并复验（若生产代码、账本或杀伤变异的测试变化，以同一根 base 重跑正式变异）。
+2. 实跑 Plan 认领的全部 `E2E/FT/PBT`（含完整 US 的 Live 证据）；运行仓库自有契约门禁（或独立 `ssot-lint readiness --verify-implementation`）及基于根 base 的确定性门禁；任何适用检查失败或 `NOT_RUN` 均不得进入 merge-ready。
+3. 完整 diff 命中风险触发器时执行正式变异；`implement` 内部不自动执行 [`unslop (code)`](../../unslop/references/code.md) 或 [`code-review`](../../code-review/SKILL.md)，完成后交由用户或外层编排按需进入独立 `unslop` / `code-review`。
+4. 独立评审确认的 `blocker`/`should` 以新提交修在集成分支，不改写已合入的 Unit，并复跑受影响测试与确定性门禁（若生产代码、账本或杀伤变异的测试变化，以同一根 base 重跑正式变异）。
 5. 获授权后开或更新根 MR（初次创建更新 Plan 的 `Root MR` 为 `!IID` 并读回），CI 与评审收口后停在 merge-ready。未声明 `Delivery carrier` 的在途 Plan 沿原拓扑收尾，不自行迁移。

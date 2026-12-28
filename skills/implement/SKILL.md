@@ -1,6 +1,6 @@
 ---
 name: implement
-description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 Red-first 落地 `E2E/FT/PBT`、收绿、简化、跑门禁与独立评审，推进到 MR merge-ready。不用于设计或拆计划。
+description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 Red-first 落地 `E2E/FT/PBT`、收绿并跑确定性门禁，推进到可交付状态（`code-review` 与 `unslop` 独立于本 skill，完成后交由用户按需选择或由外层编排执行）。不用于设计或拆计划。
 ---
 
 # Implement
@@ -38,16 +38,14 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 
 ## Unit 生命周期与收口位置
 
-交付路径由 [milestone-integration.md](../ship-workflow/references/milestone-integration.md) 决定：Direct MR 在自身完成正式变异与单轮独立评审；声明 `Delivery carrier` 的 MR 树只在根 MR 执行这两项正式收口（见 [plan-orchestration.md](references/plan-orchestration.md#3-根-mr-收口声明-delivery-carrier-的-mr-树)）。含实质源码差异的 Unit 依序执行：
+交付路径由 [milestone-integration.md](../ship-workflow/references/milestone-integration.md) 决定：Direct MR 在自身完成确定性门禁与正式变异；声明 `Delivery carrier` 的 MR 树只在根 MR 执行完整 diff 的正式变异与集成收口（见 [plan-orchestration.md](references/plan-orchestration.md#3-根-mr-收口声明-delivery-carrier-的-mr-树)）。`implement` 内部不内嵌 `unslop` 与 `code-review`，两者统一解耦为独立步骤。含实质源码差异的 Unit 依序执行：
 
 1. **Red-first**：落地认领检查并观测因行为缺口变红。
 2. **行为层收绿**：写最小生产实现，跑绿认领的 `FT/PBT` 与可在当前 target 实跑的 `E2E`。
-3. **本地轻量自检**：收绿后由当前执行者直接复查 diff，清理死分支、冗余包装、多余注释与冗余测试，不另派子代理；仅当 diff 跨多模块较复杂或需存量反补丁债体检时再按需读取 [`unslop (code)`](../unslop/references/code.md#档-1增量-diff-局部简化原地行为保持)。
-4. **复跑受影响检查**：重跑认领测试与编译（含受影响平台交叉编译）。
-5. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）、开工前识别的仓库 lint 与代码质量门禁（如语言原生 linter、`quality-changed-check` 复杂度/重复率/覆盖率、已配置的注释与层序检查）以及[变更验证](references/validation.md#gate-命令清单)命中的其它门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时跑正式变异。
-6. **按风险分级评审**：单仓需求明确且测试/CI 门禁全绿的常规改动，直接交确定性测试与 CI 兜底收口，**不强行跳读 [`code-review`](../code-review/SKILL.md) 或另派评审子代理**；仅当改动触及跨模块契约、高危安全/并发状态机、MR 树根 MR 收口或用户明确要求评审时，派 **1 次**独立高阶评审（只修确认属实的 `blocker`/`should`，`nit` 写理由 `dismissed`，修复后复验即收口，不循环多轮；分歧未决升级 [`council`](../truth-mode/workflows/council.md) / [`interrogate`](../truth-mode/workflows/interrogate.md)）。
-7. **提交与看护**：按 [`ship-workflow`](../ship-workflow/SKILL.md) 同步 target、提交与开 MR（描述按 [submit.md](../ship-workflow/references/submit.md) 写清问题、边界、风险与三层 Proof），按 [babysit](../engineering-playbooks/playbooks/babysit.md) 看护至 merge-ready 停步；获合入授权后合入并回读祖先可达性；需体验验收交 [`ux-acceptance`](../ux-acceptance/SKILL.md)，收尾可调 [`retro`](../retro/SKILL.md)。
+3. **复跑受影响检查**：重跑认领测试与编译（含受影响平台交叉编译）。
+4. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）、开工前识别的仓库 lint 与代码质量门禁（如语言原生 linter、`quality-changed-check` 复杂度/重复率/覆盖率、已配置的注释与层序检查）以及[变更验证](references/validation.md#gate-命令清单)命中的其它门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时满足正式变异门禁（若消费仓 CI 已配置强制增量变异作业，本地默认不重复跑全量变异，交由 CI 兜底，仅对 CI 报出的 `SURVIVED` 或平台受限 `NOT_RUN` 在本地定向补跑）。
+5. **收口交接（交由用户或外层编排选择后续步骤）**：`implement` 内部**不跳读或自动执行 [`unslop`](../unslop/SKILL.md) 与 [`code-review`](../code-review/SKILL.md)**，也不在内部派发评审子代理。门禁与测试全部通过后，如实汇报三层 Proof 与验证证据，交由用户按需选择下一步（进入独立 [`code-review`](../code-review/SKILL.md)、执行 [`unslop`](../unslop/SKILL.md)，或直接按 [`ship-workflow`](../ship-workflow/SKILL.md) 提交/开 MR）；若运行在托管独立评审或清理阶段的外层编排器中，直接交由外层编排进入下一阶段。提交/看护与体验验收分别由 [`ship-workflow`](../ship-workflow/SKILL.md)、[babysit](../engineering-playbooks/playbooks/babysit.md)、[`ux-acceptance`](../ux-acceptance/SKILL.md) 与 [`retro`](../retro/SKILL.md) 承接。
 
 ### 正式变异测试
 
-风险触发器、生成、选测与判定规则归 [validation.md](references/validation.md#正式变异的生成选测与判定)（未接入报 `NOT_RUN`）。Direct 在自身 MR 取证，MR 树在根 MR 完整 diff 取证；`<base>` 固定本次交付起点，修复轮不改基线。存活变异按[判定](references/validation.md#判定)辨别并处置；实质改码回第 3 步 `unslop (code)` 与复验。带平台约束在当前 OS 不编译的受保护文件标 `NOT_RUN`，未显式放行时返回非零 `INCOMPLETE`，绝不汇总为 `PASS`；探索复跑不得替代正式默认全量参数证据，测试改写后不得复用旧 0 存活缓存。
+风险触发器、生成、选测与判定规则归 [validation.md](references/validation.md#正式变异的生成选测与判定)（未接入报 `NOT_RUN`）。Direct 在自身 MR 取证，MR 树在根 MR 完整 diff 取证；`<base>` 固定本次交付起点，修复轮不改基线。当消费仓 CI 已配置强制增量变异门禁时，常规开发与首次推分支前本地默认不重复跑全量变异，统一由 CI 产出正式证据，仅在 CI 出现 `SURVIVED` 时针对受影响文件本地定向复验，或对平台约束导致 CI 报 `NOT_RUN` 的文件在对应目标平台补跑。存活变异按[判定](references/validation.md#判定)辨别并处置；实质改码后复跑受影响测试与确定性门禁。带平台约束在当前 OS 不编译的受保护文件标 `NOT_RUN`，未显式放行时返回非零 `INCOMPLETE`，绝不汇总为 `PASS`；探索复跑不得替代正式默认全量参数证据，测试改写后不得复用旧 0 存活缓存。

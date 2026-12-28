@@ -206,6 +206,18 @@ test("implement preflight detects repo lint/quality thresholds and forwards them
   assert.match(coder, /主动满足 brief 透传的 lint 规则与代码质量数值阈值/);
 });
 
+test("implement decouples code-review and unslop and hands off next-step choice to user or external orchestrator", () => {
+  const implement = fs.readFileSync(path.join(SKILLS_DIR, "implement/SKILL.md"), "utf8");
+  const validation = fs.readFileSync(path.join(SKILLS_DIR, "implement/references/validation.md"), "utf8");
+  assert.match(implement, /不内嵌 `unslop` 与 `code-review`/);
+  assert.match(implement, /交由用户按需选择/);
+  assert.match(implement, /外层编排/);
+  assert.match(implement, /本地默认不重复跑全量变异/);
+  assert.match(validation, /本地开发与首次推分支前默认不重复运行全量变异/);
+  assert.doesNotMatch(implement, /按风险分级评审/);
+  assert.doesNotMatch(implement, /Multica/i);
+});
+
 test("scenario derivation and code-review enforce production reachability, fault budget, and blast-radius bounds", () => {
   const designMethod = fs.readFileSync(
     path.join(SKILLS_DIR, "truth-mode/references/design-method.md"),
