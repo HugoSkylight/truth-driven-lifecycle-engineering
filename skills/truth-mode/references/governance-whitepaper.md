@@ -25,6 +25,7 @@ Mission (MIS-*)
 Outcome (OC-NNNN) / User Journey (UJ-NN, 含业务流程图 UJ-NN.SXX / UJ-NN.DXX)
   ↓
 User Story (SPIDR: Path 主干 US + Rule 旁路 US + AC-XX / EX-XX)
+  ├→ (与 UJ/US 并行探索收敛、分槽落盘) L2 UX Prototype (UX-NN, docs/design/: 静态 HTML + 视觉设计图) ⇄ DESIGN.md (UI 设计系统 + CSS :root)
   ↓
 Domain (模型与不变量) / ownership.md 登记的深模块 Module (## Seams)
   ↓
@@ -38,6 +39,8 @@ Delivery DAG → Red-first 实现与三层 Proof → production E2E
 | L1 Mission | 产品存在目的、长期承诺、使命级边界 | 功能、架构、计划 |
 | L2 Outcome/Journey | 可观察结果、计算口径、端到端旅程边界与内嵌业务流程图（`UJ-NN.DXX`） | 下游 `US-NNNN` 引用、技术方案 |
 | L2 User Story | SPIDR `Path` 主干与 `Rule` 决策点旁路故事、`AC-XX` 及从属 `EX-XX` 实例 | 跨 `US` 平级互指、护栏式的第二套规则表、module、接口、测试实现 |
+| L2 UX Prototype (`docs/design/`) | 信息架构、视图边界、空间布局、交互流与前端界面态（定稿静态 HTML 与/或视觉设计图资产） | 业务规则判定（归 `US`）、后端接口/状态机（归 L3/L4）、探索期 `/tmp` 抛弃草稿 |
+| UI Design System (`docs/design/DESIGN.md` + CSS `:root`) | 由 UX 语境驱动的跨页视觉 token、排版/间距/圆角标尺、组件契约与动效不变量 | 单条 `US/AC` 业务规则、后端契约、页面一次性业务流程 |
 | L3 Domain | 事实 owner、聚合/值对象模型、`## 不变量`、本地业务规则 | repo path、实现状态、跨接缝调用细节 |
 | L3 module architecture | `docs/architecture/ownership.md` 登记的深模块职责边界、运行载体 `Root` 列、共用运行载体模块的 `owned` 目录声明、组件选型命名空间、4 列 `## Seams` 表（提供方单源定义领域事实、内部消费方写 `<peer>#<peer-seam>` 指针） | 方法签名、测试 symbol、运行日志 |
 | L4 Contract | 单 Owner `1:N` 聚合/状态机契约、不变量与禁止漂移、按需 `<<seam>>` 类图/状态图/时序图（数据流转）、`FT/PBT` 账本 | 源码路径、`Test*` 符号、存储表列、Unit 状态、运行日志、审批历史 |
@@ -59,6 +62,10 @@ Outcome 固定一个主要受益者的一种可观察状态变化、计算口径
 ### User Story (SPIDR)
 
 User Story 从 `UJ-NN` 按 SPIDR 纵向切出端到端主干 `Path US`（锚定 `UJ-NN`）与决策点旁路 `Rule US`（锚定 `UJ-NN.DXX`）。用可二元判定的 EARS `AC-XX`（前置条件 / 触发 / 系统响应）承载业务规则与负向边界，并按需配 `EX-XX` 实例表。Story 固定三节（`C1 Card`、`旅程锚点与切分类型`、`C3 Confirmation`），跨场景不变量由相关 `AC` 的前置条件表达。`US` 与 `US` 之间严禁平级互指，L2 对下游输出 `US-NNNN/AC-XX` 与 `US-NNNN/EX-XX` 锚点。
+
+### UX Prototype and UI Design System
+
+产品定义期内，`UJ`、`US`、`UX`（定稿原型）与 `UI`（`DESIGN.md`）**并行探索收敛、定稿分槽落盘**：探索期抛弃式多方案草稿留在仓外 `/tmp/`；评审定稿的胜出原型升格落仓 `docs/design/UX-NN-<slug>.md` 及同目录资产，支持**可渲染静态 HTML 原型**与**定稿视觉设计图资产**双形态共存按需选用（外部 Figma/Stitch 只读链接不能作为仓内唯一真源）。`UX-NN` 单向锚定 `UJ-NN` 与 `US-NNNN/AC-XX〔规则名〕`，不复写规则正文，也不反向被 `UJ`/`US` 引用。**双向交叉验证（`UI/UX == US/UJ`）**保持文件指针单向无环的同时强制语义闭合：正向覆盖（`US/UJ → UI/UX`）要求范围内用户可见 `UJ` 步骤/决策点与 `US-NNNN/AC-XX` 全部承接或显式标 `non-ui`；反向核对（`UI/UX → US/UJ`）要求原型中的业务入口、操作与分支均回溯至已接受上游且口径一致（零无主幽灵功能）；`UX ↔ DESIGN.md` 闭合原型所用 token 与组件。`DESIGN.md` 的设计语义源于 UX 语境（`MISSION`、`UJ` 角色与高频场景、`docs/design/UX-NN` 定稿原型与 `ux-acceptance` 体验反馈），而非从单条 `US/AC` 机械派生；首次从核心原型提炼跨页规范进入 `DESIGN.md` 与 CSS `:root`，后续新原型反向复用并双向收敛。运行时视觉 token 真源仍为各 surface 绑定的 CSS `:root`。
 
 ### Domain and Deep Modules
 

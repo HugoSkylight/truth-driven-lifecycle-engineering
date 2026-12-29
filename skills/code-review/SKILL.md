@@ -28,7 +28,7 @@ git log <fixed-point>..HEAD --oneline
 - Spec 来源按序查找本变更所属 Issue/MR/Plan Unit（MR 树按 Plan `Delivery carrier` 的 Scope 指针与 `Delivery DAG` 认领的全部检查）、调用方显式给出的路径、已接受的 L4 Contract（`UML classDiagram <<seam>>`、`stateDiagram-v2`、`sequenceDiagram` 与 `E2E-*`/`FT-*`/`PBT-*` 账本）及对应 L2 `US-NNNN/AC-XX`（与 `EX-XX`），命中即止；所选来源内出现的 Contract/账本/AC/EX 指针随来源一并读取。三者都不存在时返回 `no spec available`，不得由实现反推需求。
 - 仓库约束与评审维度：读取目标文件最近的 `AGENTS.md`；仅当 diff 涉及清退/删除能力或前端样式面、或需核对完整 6 维评分表时再按需读取 [review rubric](references/review-rubric.md)；机械门禁已覆盖的格式、注释与规模阈值不重复报告。
 
-**模型准入规则**：评审只允许派发独立的高阶推理评审模型（按 [能力适配](../truth-mode/references/capabilities.md) 的 `review` 绑定执行；具体模型绑定只放在当前宿主的个人配置 `ssot-models.md` 中，路径见 `<ssotctl> setup check` 的 `paths.models`，不以低阶模型凑数）。将固定 base、`base...HEAD` 完整三点 diff、命中的 Spec 来源与近端 `AGENTS.md` 传递给独立评审上下文；宿主不支持独立子代理时在结论中如实披露 `inline fallback`。
+**模型准入规则**：评审只允许派发独立的高阶推理评审模型（按 [能力适配](../truth-mode/references/capabilities.md) 的 `review` 绑定执行；具体模型绑定只放在当前宿主的个人配置 `ssot-models.md` 中，路径见 `<ssotctl> setup check` 的 `paths.models`，不以低阶模型凑数）。**评审盲隔（禁止透传实现解释）**：向独立评审上下文只传递固定 base、`base...HEAD` 完整三点 diff（含适用未跟踪文件）、命中的 Spec / 验收标准与近端 `AGENTS.md`，**严禁附带作者或主控对实现思路的解释、取舍自辩或“已通过”自述**，避免评审者被实现叙事带偏；宿主不支持独立子代理时在结论中如实披露 `inline fallback`。
 
 ## 3. 评审重点、单轮分级收口与按需 [`council`](../truth-mode/workflows/council.md) 会审
 
@@ -37,7 +37,7 @@ git log <fixed-point>..HEAD --oneline
    - 真实运行缺陷：安全边界、并发竞态、崩溃恢复、迟到/乱序代际处理或资源泄漏 bug；
    - 测试反假绿：检查 `E2E-* / FT-* / PBT-*` 断言是否真正拒绝 `FT` 声明的 `Reject` 错误候选、验证 `PBT` 的 `ForAll / Hold` 不变量（拒绝空壳、mock 回显或字段搬运）；
    - 精简度：本 diff 新增的代码或测试可删除而不降低契约 `Reject` 覆盖、增量覆盖率与变异杀死率时，按 `should` 报告删除方向（完整判据与证据要求见 [review rubric](references/review-rubric.md#评分表)）。被引用不等于非冗余，仅为满足工具指标新增的单调用方包装、返回值或分支，以及复制整套夹具仅换输入的测试，同样按 `should` 报告。评审只报告不改文件，并复核执行者的简化结论，检查测试冗余是否已清理。
-   - 契约防线防弱化（仅当 `base...HEAD` 修改 `docs/contracts/` 时必检）：逐行比对 `<base>` 与 `HEAD` 的 Contract 语义；凡未经授权删除或语义弱化基线 `### 不变量与禁止漂移` 条目、`<<seam>>` 签名、`FT-*` `Reject:` 错误候选或 `PBT-*` `ForAll / Hold` 不变量的改动，一律定级为 `blocker`（见 [单 Unit 直通快车道](../ship-workflow/references/milestone-integration.md#autopilot-full-direct-to-default-branch)）。
+   - 契约防线防弱化（仅当 `base...HEAD` 修改 `docs/contracts/` 时必检）：逐行比对 `<base>` 与 `HEAD` 的 Contract 语义；凡未经授权删除或语义弱化基线 `### 不变量与禁止漂移` 条目、`<<seam>>` 签名、`FT-*` `Reject:` 错误候选或 `PBT-*` `ForAll / Hold` 不变量的改动，一律定级为 `blocker`（见 [单 Unit 直通快车道](../ship-workflow/references/milestone-integration.md#autopilot-full-direct-to-default-branch)）。若 `base...HEAD` 同时修改项目指令、Harness 配置或 CI/门禁/lint 定义（如 `.claude/**`、`CLAUDE.md`、`AGENTS.md`、`.github/workflows/**`、`.gitlab-ci.yml`、`.ssot-lint.json` 或 linter/质量阈值配置），同样逐行核查：凡未经授权放宽、跳过或绕过检查以换取通过的改动，一律定级为 `blocker`。
    - **高风险影响面与 5 级安全置信梯**（触及安全边界、并发、状态机、跨模块/协议边界或高危重构时必用）：不罗列几十条“可能出事”的空泛猜测，先挑出**本次改动之所以安全依赖的 1–2 个核心事实**，再标明每个事实的实证停在哪一级：`L1 口头声称（单独无效）→ L2 指到具体源码 file:line → L3 逐跳推演证明坏路径不可达 → L4 写脚本或单测调真实代码跑通 → L5 真实运行态复现与读回`。核心安全事实仅停在 `L1–L2` 时不得判安全，须标 `unproven` 并给出最小实跑验证命令。
 2. **三级分级与单轮收口纪律（`blocker | should | nit`）**：
    - **诚实否决权**：`No` 是合法裁决——对不值得合入、过度工程或偏离目标的改动直接给出 `blocker`/否决与代码证据，不为了礼貌或避免返工而放行。

@@ -10,8 +10,8 @@ TDLE 的目标是不论**新项目还是旧项目、简单项目还是复杂项�
 | :--- | :--- | :--- | :--- | :--- |
 | **档 A · 零文档通用工程档** | 旧仓首日体验、一次性脚本、无 `docs/` 小修复 | 零新增文档 | `clarity` · `engineering-playbooks`（如 `bug-fix`/`perf-issue`）· `engineering-principles` · `unslop` · `code-review` · `ship-workflow` · `retro` · CI Tier 0 | 触及核心不变量或反复回归模块时，单切片升档 B |
 | **档 B · 契约先行 / 绞杀者切片档（Contract-First）** | **简单新项目**（CLI/小服务/MVP）或**旧项目渐进收编高危模块** | 仅 1 份 `docs/contracts/<slug>-contract.md` + 测试中的 `@covers(...)` | `to-contract`（无需先建 L1/L2/L3）→ `implement` → CI Tier 0–1（可选 Tier 3 `ssot-lint contract` / `readiness`） | 业务规则增多时补 `docs/user-story/` 升档 C，原有 `FT/PBT` 与 `@covers` 全量复用 |
-| **档 C · 业务故事 + 轻量契约档（L2 + L4 合层）** | 业务规则清晰、但架构边界一眼明白的单体或中型项目 | `docs/user-story/`（+ 可选 `MISSION`/`outcome`/`user-journey`）+ `docs/contracts/` | `clarity` → `to-story` → 跳过 L3 直入 `to-contract` → 单 Unit 免 Plan 直入 `implement` | 模块裂变或出现 ≥2 个运行载体时，拆出 `docs/architecture/` 升档 D |
-| **档 D · 全量四层企业 SSOT 档（L1–L4 + DAG）** | 多运行载体、强并发/状态机、多人长期演进产品 | 完整 L1–L4 文档（按需配套独立中立 `.ssot-lint.json`） | 全套 `to-outcome` → `to-story` → `to-architecture`（按需 DDD）→ `to-contract`（按需 Quint/Lean）→ `to-plan` → `implement` → `ux-acceptance` → `retro` · CI Tier 0–3 | 持续通过 `retro` Dreaming 减熵 |
+| **档 C · 业务故事 + 轻量契约档（L2 + L4 合层）** | 业务规则清晰、但架构边界一眼明白的单体或中型项目 | `docs/user-story/`（+ 可选 `MISSION`/`outcome`/`user-journey`；有前端界面时配 `docs/design/` + `DESIGN.md`）+ `docs/contracts/` | `clarity` → `to-story`（按需并行 `to-design`）→ 跳过 L3 直入 `to-contract` → 单 Unit 免 Plan 直入 `implement` | 模块裂变或出现 ≥2 个运行载体时，拆出 `docs/architecture/` 升档 D |
+| **档 D · 全量四层企业 SSOT 档（L1–L4 + DAG）** | 多运行载体、强并发/状态机、多人长期演进产品 | 完整 L1–L4 文档（有前端界面时含 `docs/design/` + `DESIGN.md`；按需配套独立中立 `.ssot-lint.json`） | 全套 `to-outcome` / `to-story` / `to-design`（并行收敛）→ `to-architecture`（按需 DDD）→ `to-contract`（按需 Quint/Lean）→ `to-plan` → `implement` → `ux-acceptance` → `retro` · CI Tier 0–3 | 持续通过 `retro` Dreaming 减熵 |
 
 独立中立校验器 `ssot-lint contract` 按磁盘事实自动适配档位，无需手工切开关：
 - 无 `docs/user-story/` 且无 `docs/architecture/` → 自动按 **Contract-First（档 B）** 校验（仍严格拦截空账本、缺 `不变量与禁止漂移`、缺 `Reject:`、`<<seam>>` 漏覆盖、硬编码行号与虚假 `US-NNNN/AC-XX` 引用）；

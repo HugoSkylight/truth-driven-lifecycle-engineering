@@ -18,14 +18,14 @@ TDLE 统一入口。先读最近的 `AGENTS.md`，用户指令优先。事实归
 | :--- | :--- | :--- |
 | 首次接入 | 空白新仓或无 `docs/` 旧仓首次使用 TDLE，不知从哪档起步 | [全场景渐进接入指南](references/adoption.md)（按新/旧 × 简/繁选档 A/B/C/D，不强迫补齐历史债） |
 | 前置澄清 | 想法模糊、未定名、可能对应多种问题形态或缺少客观验收 | [`clarity`](../clarity/SKILL.md)（产物为 `candidate`，不写 SSOT） |
-| L1–L4 设计 | 事实归属不清，或某层 owner 缺失/需改（已获 Human 接受） | L1/L2 上半层 [`to-outcome`](../to-outcome/SKILL.md) · L2 Story [`to-story`](../to-story/SKILL.md) · L3 架构 [`to-architecture`](../to-architecture/SKILL.md)（简单项目可由用户选轻档合入 L4） · L4 契约 [`to-contract`](../to-contract/SKILL.md) · 前端治理 [`to-design`](../to-design/SKILL.md) |
+| L1–L4 设计 | 事实归属不清，或某层 owner 缺失/需改（已获 Human 接受） | L1/L2 上半层 [`to-outcome`](../to-outcome/SKILL.md) · L2 Story [`to-story`](../to-story/SKILL.md) · L2 UX 原型与 UI 契约 [`to-design`](../to-design/SKILL.md)（与 UJ/US 并行收敛、分槽落盘） · L3 架构 [`to-architecture`](../to-architecture/SKILL.md)（简单项目可由用户选轻档合入 L4） · L4 契约 [`to-contract`](../to-contract/SKILL.md) |
 | 计划 | 设计已接受但需多 Unit 拆分、前置底座或写面互斥的 Delivery DAG | [`to-plan`](../to-plan/SKILL.md)（单 Unit 免 Plan 直入 `implement`） |
 | 实施与验真 | 任务/Plan、Contract 与写面就绪并获授权 | [`implement`](../implement/SKILL.md) · 独立评审 [`code-review`](../code-review/SKILL.md) · 反 Slop [`unslop`](../unslop/SKILL.md) |
 | 交付与验收 | 需写远端 PR/MR/工单、看护合入、真机体验验收或环境复盘 | [`ship-workflow`](../ship-workflow/SKILL.md) · [`ux-acceptance`](../ux-acceptance/SKILL.md) · [`retro`](../retro/SKILL.md) |
 
 **核心红线（Stop and escalate）**：
 - **仓库零反向依赖**：TDLE 是开发者/Agent 侧的可选方法论插件，绝不要求业务仓在 `AGENTS.md`/项目 skill 中硬编码 TDLE 插件名或内部 skill 名、绝不要求维护私有 `docs/.ssot.json`、绝不要求业务仓 CI 强绑本插件二进制；CI 护栏统一按 [分层 CI 护栏配方](../implement/references/ci-guardrails.md) 固化为标准工具或独立中立 Linter。
-- 事实依赖由下游指向上游：L4 Contract / `@covers(...)` 测试 → L3 `ownership.md` / `## Seams` / Domain → L2 `US/AC/EX` → L2 `UJ/OC` → L1 `MISSION.md`。源码、原生 schema/DDL、测试与 CI 是实现事实，不是第五层 SSOT；与 Contract 不一致先判 drift。
+- 事实依赖由下游指向上游：L4 Contract / `@covers(...)` 测试 → L3 `ownership.md` / `## Seams` / Domain → L2 `US/AC/EX` → L2 `UJ/OC` → L1 `MISSION.md`；L2 UX 定稿原型 `UX-NN` → `UJ/US`（`DESIGN.md` 源于 UX 语境）。源码、原生 schema/DDL、测试与 CI 是实现事实，不是第五层 SSOT；与 Contract 不一致先判 drift。
 - 下游不得补写上游语义。发现直接上游缺失或冲突时停止当前层，单级向上移交给直接上游 owner 修正，不跨层篡改。历史留 Git/Issue/MR，仓库零过程手稿。
 
 ## 2. 专项剧本与多模型 Workflows（单跳按需读取）

@@ -238,6 +238,63 @@ test("scenario derivation and code-review enforce production reachability, fault
   assert.match(rubric, /白盒合成注入反例/);
 });
 
+test("independent review enforces blind isolation without implementer explanation narrative", () => {
+  const codeReview = fs.readFileSync(path.join(SKILLS_DIR, "code-review/SKILL.md"), "utf8");
+  const capabilities = fs.readFileSync(
+    path.join(SKILLS_DIR, "truth-mode/references/capabilities.md"),
+    "utf8",
+  );
+  const council = fs.readFileSync(path.join(SKILLS_DIR, "truth-mode/workflows/council.md"), "utf8");
+  assert.match(codeReview, /评审盲隔（禁止透传实现解释）/);
+  assert.match(codeReview, /严禁附带作者或主控对实现思路的解释/);
+  assert.match(capabilities, /评审盲隔/);
+  assert.match(council, /不替实现者转述实现思路辩护或完成自述/);
+});
+
+test("verification loop rules cover diff-fingerprint cache, circuit breaker with hard PR gate, and tail-truncated failure logs", () => {
+  const ciGuardrails = fs.readFileSync(
+    path.join(SKILLS_DIR, "implement/references/ci-guardrails.md"),
+    "utf8",
+  );
+  const validation = fs.readFileSync(path.join(SKILLS_DIR, "implement/references/validation.md"), "utf8");
+  const implement = fs.readFileSync(path.join(SKILLS_DIR, "implement/SKILL.md"), "utf8");
+  assert.match(ciGuardrails, /本地自主验证 Hook 工程模式（可选，消费仓自建）/);
+  assert.match(ciGuardrails, /Diff 指纹缓存/);
+  assert.match(ciGuardrails, /超过上限（默认 \*\*3 次\*\*）即熔断/);
+  assert.match(ciGuardrails, /不受熔断放行豁免，检查未过一律硬拒绝/);
+  assert.match(ciGuardrails, /4000 字符/);
+  assert.match(validation, /验证回路止损、指纹复用与失败截尾/);
+  assert.match(validation, /4000 字符/);
+  assert.match(implement, /失败输出截尾（约 4000 字符）/);
+  assert.match(implement, /连续失败超 3 次熔断停步/);
+  assert.match(implement, /diff 指纹复用/);
+});
+
+test("harness and CI gate configs are protected from unauthorized self-modification across skills", () => {
+  const interactionGates = fs.readFileSync(
+    path.join(SKILLS_DIR, "ship-workflow/references/interaction-gates.md"),
+    "utf8",
+  );
+  const shipWorkflow = fs.readFileSync(path.join(SKILLS_DIR, "ship-workflow/SKILL.md"), "utf8");
+  const contractCoder = fs.readFileSync(
+    path.join(SKILLS_DIR, "implement/references/personas/contract-coder.md"),
+    "utf8",
+  );
+  const worker = fs.readFileSync(path.join(SKILLS_DIR, "truth-mode/worker.md"), "utf8");
+  const codeReview = fs.readFileSync(path.join(SKILLS_DIR, "code-review/SKILL.md"), "utf8");
+  const ciGuardrails = fs.readFileSync(
+    path.join(SKILLS_DIR, "implement/references/ci-guardrails.md"),
+    "utf8",
+  );
+  assert.match(interactionGates, /修改项目指令、Harness 配置与门禁\/CI 定义/);
+  assert.match(interactionGates, /\.claude\/\*\*/);
+  assert.match(shipWorkflow, /指令与 Harness\/CI 门禁配置修改/);
+  assert.match(contractCoder, /严禁通过改宽门禁配置凑绿/);
+  assert.match(worker, /Harness 配置与 CI\/门禁定义/);
+  assert.match(codeReview, /放宽、跳过或绕过检查以换取通过的改动，一律定级为 `blocker`/);
+  assert.match(ciGuardrails, /保护 Harness 与门禁自身配置（Permission 护栏）/);
+});
+
 test("TDLE OpenCode plugin entry exports only factory functions, registers skills path, and honors SSOT repo and session hook toggle", async () => {
   const tdlePkg = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"));
   assert.equal(tdlePkg.type, "module");
@@ -747,4 +804,59 @@ test("public zero-compile scripts/install.sh verifies SHA256SUMS (accepts valid 
     });
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
+});
+
+test("L2 UX accepted prototypes are formalized under docs/design/ with bidirectional UI/UX == US/UJ cross-validation", () => {
+  const uxTemplatePath = path.join(SKILLS_DIR, "to-design/templates/UX-PROTOTYPE.template.md");
+  assert.ok(fs.existsSync(uxTemplatePath), "UX-PROTOTYPE.template.md must exist");
+  const uxTemplate = fs.readFileSync(uxTemplatePath, "utf8");
+  assert.match(uxTemplate, /docs\/design\/UX-NN/);
+  assert.match(uxTemplate, /`UX-NN`/);
+  assert.match(uxTemplate, /`UJ-NN`/);
+  assert.match(uxTemplate, /US-NNNN\/AC-XX/);
+  assert.match(uxTemplate, /DESIGN\.md/);
+  assert.match(uxTemplate, /正向覆盖（US\/UJ → UI\/UX）/);
+  assert.match(uxTemplate, /反向核对（UI\/UX → US\/UJ/);
+  assert.match(uxTemplate, /non-ui:/);
+
+  const toDesign = fs.readFileSync(path.join(SKILLS_DIR, "to-design/SKILL.md"), "utf8");
+  assert.match(toDesign, /docs\/design\/UX-NN/);
+  assert.match(toDesign, /docs\/design\/DESIGN\.md/);
+  assert.match(toDesign, /可渲染静态 HTML 原型/);
+  assert.match(toDesign, /定稿视觉设计图资产/);
+  assert.match(toDesign, /并行探索收敛、定稿分槽落盘/);
+  assert.match(toDesign, /来自 UX 语境/);
+  assert.match(toDesign, /而非从单条 `US\/AC` 机械派生/);
+  assert.match(toDesign, /UI\/UX == US\/UJ/);
+  assert.match(toDesign, /正向覆盖/);
+  assert.match(toDesign, /反向核对/);
+  assert.match(toDesign, /non-ui:/);
+
+  const whitepaper = fs.readFileSync(
+    path.join(SKILLS_DIR, "truth-mode/references/governance-whitepaper.md"),
+    "utf8",
+  );
+  const stableId = fs.readFileSync(
+    path.join(SKILLS_DIR, "truth-mode/references/stable-id-contract.md"),
+    "utf8",
+  );
+  const impactAudit = fs.readFileSync(
+    path.join(SKILLS_DIR, "truth-mode/references/impact-audit.md"),
+    "utf8",
+  );
+  assert.match(whitepaper, /L2 UX Prototype/);
+  assert.match(whitepaper, /docs\/design\//);
+  assert.match(whitepaper, /UI\/UX == US\/UJ/);
+  assert.match(stableId, /UX Prototype（L2）/);
+  assert.match(stableId, /docs\/design\/UX-NN/);
+  assert.match(impactAudit, /docs\/design\/\*\*/);
+  assert.match(impactAudit, /UI\/UX ↔ US\/UJ/);
+
+  const prototype = fs.readFileSync(
+    path.join(SKILLS_DIR, "engineering-playbooks/playbooks/prototype.md"),
+    "utf8",
+  );
+  assert.match(prototype, /探索期草稿不直接提交/);
+  assert.match(prototype, /docs\/design\/UX-NN/);
+  assert.match(prototype, /to-design/);
 });

@@ -18,7 +18,7 @@ TDLE 提供**16 个闭集技能**与两个职责清晰的 Go 单二进制工具�
 | | `to-architecture` | `L3` 深模块归属（`ownership.md`）、4 列双向闭合 `## Seams`、`system-overview.md` 与按需 DDD `docs/domain/` |
 | | `to-contract` | `L4` 薄黑盒设计契约（类图/状态机/时序 + `FT/PBT` 账本 + 按需 Quint/Lean）；支持独立 Contract-First 模式 |
 | | `to-plan` | Delivery Plan DAG 与写面互斥原子 Unit 拆分 |
-| | `to-design` | 前端工程治理：`DESIGN.md` 7 键视觉契约、原生 token 单测 / `stylelint` 与真机几何验收 |
+| | `to-design` | `L2` UX 定稿原型（`docs/design/UX-NN`，静态 HTML + 视觉设计图双形态，与 `UJ/US` 并行收敛并双向交叉验证）与 UX 驱动的 `docs/design/DESIGN.md` 7 键视觉契约、原生 token 单测 / `stylelint` 与真机几何验收 |
 | **实施、评审与演进** | `implement` | Red-first Unit 实施、就绪度预检、风险触发变异测试与 Static / Behavior / Live 三层 Proof |
 | | `engineering-principles` | 31 条单跳按需读取的工程判断原则（仅在真实两难时深读 0–2 篇，严禁批量加载） |
 | | `engineering-playbooks` | 12 套专项执行剧本（`bug-fix`、`perf-issue`、`hillclimb`、`runtime-forensics`、`prototype`、`babysit`、`eval`） |

@@ -6,7 +6,7 @@ Parent: `#<plan-iid>` · Unit: `U-XX`
 
 ## Context Pack (Self-Contained)
 
-- **Upstream & Design Anchors**：`<关联业务 Issue / 定稿原型或截图评论锚点 / L2-L4 Contract 与 DESIGN.md 路径>`
+- **Upstream & Design Anchors**：`<关联业务 Issue / L2 UX 定稿原型 docs/design/UX-NN（或外部定稿评论锚点） / L2-L4 Contract 与 DESIGN.md 路径>`
 - **Codebase Anchors**：`<现网已有文件、符号、RPC/Schema 与必须复用的既有模块/投影函数，避免新机器重复摸底>`
 - **Locked Decisions & Specs**：`<评审已锁定但落在 L4 Implementation freedom 内的交互/视觉细则、文案口径、以及明确的一期 vs 后续分期裁剪边界>`
 - **Redlines & Non-goals**：`<明确禁改范围与工程红线，如不得重写既有状态机、设计 Token/lint 红线、接口/命令 1:1 校验等>`

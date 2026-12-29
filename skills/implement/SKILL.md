@@ -43,7 +43,7 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 1. **Red-first**：落地认领检查并观测因行为缺口变红。
 2. **行为层收绿**：写最小生产实现，跑绿认领的 `FT/PBT` 与可在当前 target 实跑的 `E2E`。
 3. **复跑受影响检查**：重跑认领测试与编译（含受影响平台交叉编译）。
-4. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）、开工前识别的仓库 lint 与代码质量门禁（如语言原生 linter、`quality-changed-check` 复杂度/重复率/覆盖率、已配置的注释与层序检查）以及[变更验证](references/validation.md#gate-命令清单)命中的其它门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时满足正式变异门禁（若消费仓 CI 已配置强制增量变异作业，本地默认不重复跑全量变异，交由 CI 兜底，仅对 CI 报出的 `SURVIVED` 或平台受限 `NOT_RUN` 在本地定向补跑）。
+4. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）、开工前识别的仓库 lint 与代码质量门禁（如语言原生 linter、`quality-changed-check` 复杂度/重复率/覆盖率、已配置的注释与层序检查）以及[变更验证](references/validation.md#gate-命令清单)命中的其它门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时满足正式变异门禁（若消费仓 CI 已配置强制增量变异作业，本地默认不重复跑全量变异，交由 CI 兜底，仅对 CI 报出的 `SURVIVED` 或平台受限 `NOT_RUN` 在本地定向补跑）。门禁执行遵循[变更验证](references/validation.md#gate-失败处置与设计接受证据)的 fail-fast、失败输出截尾（约 4000 字符）、连续失败超 3 次熔断停步（PR/MR 前置门禁仍硬拒绝）与未变更 diff 指纹复用规则。
 5. **收口交接（交由用户或外层编排选择后续步骤）**：`implement` 内部**不跳读或自动执行 [`unslop`](../unslop/SKILL.md) 与 [`code-review`](../code-review/SKILL.md)**，也不在内部派发评审子代理。门禁与测试全部通过后，如实汇报三层 Proof 与验证证据，交由用户按需选择下一步（进入独立 [`code-review`](../code-review/SKILL.md)、执行 [`unslop`](../unslop/SKILL.md)，或直接按 [`ship-workflow`](../ship-workflow/SKILL.md) 提交/开 MR）；若运行在托管独立评审或清理阶段的外层编排器中，直接交由外层编排进入下一阶段。提交/看护与体验验收分别由 [`ship-workflow`](../ship-workflow/SKILL.md)、[babysit](../engineering-playbooks/playbooks/babysit.md)、[`ux-acceptance`](../ux-acceptance/SKILL.md) 与 [`retro`](../retro/SKILL.md) 承接。
 
 ### 正式变异测试

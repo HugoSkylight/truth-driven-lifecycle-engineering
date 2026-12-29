@@ -251,7 +251,7 @@ Once installed, TDLE routes automatically through `truth-mode` or explicit skill
 | | [`to-architecture`](skills/to-architecture/SKILL.md) | `L3` deep-module ownership (`ownership.md`), 4-column `## Seams` closure, `system-overview.md`, and optional DDD `docs/domain/` |
 | | [`to-contract`](skills/to-contract/SKILL.md) | `L4` black-box Coding Design Contracts (UML/state/sequence + `FT/PBT` ledgers + optional Quint/Lean models); supports standalone Contract-First mode |
 | | [`to-plan`](skills/to-plan/SKILL.md) | Delivery Plan DAG and write-disjoint atomic Unit decomposition |
-| | [`to-design`](skills/to-design/SKILL.md) | Frontend engineering governance: 7-key `DESIGN.md` token contract, native token tests / `stylelint`, and live browser geometry checks |
+| | [`to-design`](skills/to-design/SKILL.md) | `L2` accepted UX prototypes (`docs/design/UX-NN`, static HTML + visual design assets, co-produced and cross-validated with `UJ`/`US`) and UX-driven 7-key `docs/design/DESIGN.md` token contracts, native token tests / `stylelint`, and live browser geometry checks |
 | **Execute, Review & Evolve** | [`implement`](skills/implement/SKILL.md) | Red-first Unit execution, readiness preflight, risk-triggered mutation testing, and Static / Behavior / Live proof |
 | | [`engineering-principles`](skills/engineering-principles/SKILL.md) | 31 single-hop engineering judgment principles (read 0–2 on real trade-offs; never bulk-loaded) |
 | | [`engineering-playbooks`](skills/engineering-playbooks/SKILL.md) | 12 tactical execution playbooks (`bug-fix`, `perf-issue`, `hillclimb`, `runtime-forensics`, `prototype`, `babysit`, `eval`, etc.) |

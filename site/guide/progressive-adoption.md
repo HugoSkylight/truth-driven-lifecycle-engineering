@@ -21,7 +21,7 @@ description: How to adopt TDLE progressively from zero-doc brownfield work (Tier
 In full `Tier D` governance, every engineering fact belongs to exactly **one** upstream owner, and downstream layers may never silently invent or override upstream semantics:
 
 1. **L1 Mission (`docs/MISSION.md`)**: System purpose, non-goals, and strategic boundaries.
-2. **L2 Outcome, Journey & Story (`docs/outcome/`, `docs/user-journey/`, `docs/user-story/`)**: Measurable outcomes, `UJ-NN.DXX` decision branches, and SPIDR `Path`/`Rule` user stories with binary EARS `AC-XX` and `EX-XX` examples.
+2. **L2 Outcome, Journey, Story & UX (`docs/outcome/`, `docs/user-journey/`, `docs/user-story/`, `docs/design/`)**: Measurable outcomes, `UJ-NN.DXX` decision branches, SPIDR `Path`/`Rule` user stories with binary EARS `AC-XX` and `EX-XX` examples, and (for UI-facing products) accepted UX prototypes (`docs/design/UX-NN`, static HTML + visual design assets) co-produced and bidirectionally cross-validated (`UI/UX == US/UJ`) with `UJ`/`US` and converging with UX-driven `docs/design/DESIGN.md`.
 3. **L3 Deep Module Architecture (`docs/architecture/`)**: Module ownership (`ownership.md`), 4-column bidirectional `## Seams`, cross-carrier `system-overview.md`, and optional DDD `docs/domain/`.
 4. **L4 Black-Box Coding Design Contract (`docs/contracts/`)**: Public seams, invariants, Mermaid state/class/sequence diagrams, and `FT`/`PBT` verification ledgers claimed by real tests via `@covers(...)`.
 

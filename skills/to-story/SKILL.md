@@ -25,7 +25,7 @@ description: 按 SPIDR 把 Mission、Outcome 与 User Journey 切成 L2 User Sto
 
 - User Story 固定三节。`## 1. C1 Card` 关联 `OC-NNNN`。`## 2. 旅程锚点与切分类型` 只有一条 `| 切分类型 | 锚点 |` 数据行，`Path` 指 `UJ-NN`，`Rule` 指 `UJ-NN.DXX`。`## 3. C3 Confirmation` 承载 `AC-XX` 表和按需填写的 `EX-XX` `Given / When / Then` 表。
 - Story 的 `AC-*` 是业务规则与切片验收的唯一 L2 输出锚点，`EX-*` 是从属于某条 `AC-*` 的具体业务实例，不拥有独立业务事实，也不能替代 AC 表达完整规则。
-- **平级不互指**：严禁任何 `US` 引用其他 `US-NNNN`；L2 对下游唯一输出锚点为 `US-NNNN/AC-XX`（及 `US-NNNN/EX-XX`）。
+- **平级不互指**：严禁任何 `US` 引用其他 `US-NNNN` 或 `UX-NN`；L2 对下游唯一输出锚点为 `US-NNNN/AC-XX`（及 `US-NNNN/EX-XX`）。面向界面的产品可在 L2 定义期与 `to-design` UX 原型（`docs/design/UX-NN`）并行迭代，互相校验决策分支与界面态，并在仓库维护 `docs/design/` 时由 `to-design` 完成 `UI/UX ↔ US/UJ` 双向交叉验证，但 `US` 正文只保留纯业务规则 `AC/EX`，不写布局与视觉样式细节，也不反向引用 `UX-NN`。
 - AC 描述业务可观察结果，不指定服务、接口、表、文件、测试或 gate。
 - 普通且唯一明确的 AC 不强制写实例；分支、组合、边界、失败、恢复、顺序/currentness 或高风险规则才需要 `EX-*`（实例唯一由表格承载）。
 - 向下交接只传稳定 ID 指针；Story 不维护 `E2E-*`/`FT-*`/`PBT-*`、测试路径、执行结果或下游消费者清单。

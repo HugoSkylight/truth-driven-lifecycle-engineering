@@ -43,7 +43,7 @@ description: 把已接受的 L4 Contract 与 L3 seam 组织为 Delivery Plan 与
 3. **单表状态源 + Unit 全量自洽上下文（Cross-Machine Self-Contained Context）**：
    - Parent Plan 的 `Delivery DAG` 表最后一列为 `Track (!MR or #Child)`：DAG 状态、依赖与覆盖以父票单表为单一事实源，不在子票重复抄写动态进度。
    - **硬要求：每个拆出的 Unit（无论建 `#Child` 还是写在父票 Unit brief）必须包含冷启动新机器所需的全部上下文**，确保零聊天历史的异地 Agent 仅凭本票 + 仓库即可零猜测执行，必含 4 块：
-     1. **Upstream & Design Anchors**：关联业务 Issue、评审定稿原型/截图锚点、L2–L4 Contract 与 `DESIGN.md` 路径；
+     1. **Upstream & Design Anchors**：关联业务 Issue、L2 UX 定稿原型（`docs/design/UX-NN`，若无则回退到评审定稿原型/截图评论锚点）、L2–L4 Contract 与 `DESIGN.md` 路径；
      2. **Codebase Anchors**：现网已有文件、符号、RPC/Schema 与须复用的模块/函数（避免新机器重复摸底）；
      3. **Locked Decisions & Interaction/Visual Specs**：评审已锁定但落在 L4 `Implementation freedom` 的交互/视觉细则、文案口径，以及明确的一期 vs 二期裁剪边界；
      4. **Redlines & Non-goals**：明确禁改面与工程红线（如不得重写既有状态机、设计 Token/lint 红线、前后端命令 1:1 校验等）。

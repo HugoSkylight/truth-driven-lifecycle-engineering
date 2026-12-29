@@ -21,7 +21,7 @@ description: 详解 TDLE 如何支持存量老仓从档 A（零文档）与档 B
 在完整 `档 D` 治理下，每条工程事实只归属唯一上游 owner，下游不得私自补写或篡改上游语义：
 
 1. **L1 Mission（`docs/MISSION.md`）**：系统使命、非目标与战略边界。
-2. **L2 Outcome / Journey / Story（`docs/outcome/`、`docs/user-journey/`、`docs/user-story/`）**：可量化业务结果、`UJ-NN.DXX` 决策分叉与 SPIDR `Path`/`Rule` 用户故事（含二元 EARS `AC-XX` 与 `EX-XX` 实例）。
+2. **L2 Outcome / Journey / Story / UX（`docs/outcome/`、`docs/user-journey/`、`docs/user-story/`、`docs/design/`）**：可量化业务结果、`UJ-NN.DXX` 决策分叉、SPIDR `Path`/`Rule` 用户故事（含二元 EARS `AC-XX` 与 `EX-XX` 实例），以及面向界面产品与 `UJ`/`US` 并行收敛并双向交叉验证（`UI/UX == US/UJ`）的 UX 定稿原型（`docs/design/UX-NN`，支持静态 HTML 与视觉设计图双形态，并与 UX 驱动的 `docs/design/DESIGN.md` 双向收敛）。
 3. **L3 深模块架构（`docs/architecture/`）**：模块所有权（`ownership.md`）、4 列双向闭合 `## Seams`、跨载体 `system-overview.md` 及按需 DDD `docs/domain/`。
 4. **L4 薄黑盒设计契约（`docs/contracts/`）**：公共接缝、不变量、Mermaid 类图/状态机/时序图，以及由真实测试用 `@covers(...)` 认领的 `FT`/`PBT` 验证账本。
 

@@ -18,7 +18,7 @@ TDLE ships a **closed set of 16 skills** paired with two focused Go binaries: `s
 | | `to-architecture` | `L3` deep-module ownership (`ownership.md`), 4-column `## Seams` closure, `system-overview.md`, and optional DDD `docs/domain/` |
 | | `to-contract` | `L4` black-box Coding Design Contracts (UML/state/sequence + `FT/PBT` ledgers + optional Quint/Lean); supports standalone Contract-First mode |
 | | `to-plan` | Delivery Plan DAG and write-disjoint atomic Unit decomposition |
-| | `to-design` | Frontend engineering governance: 7-key `DESIGN.md` token contract, native token tests / `stylelint`, and live browser geometry checks |
+| | `to-design` | `L2` accepted UX prototypes (`docs/design/UX-NN`, static HTML + visual design assets, co-produced and cross-validated with `UJ`/`US`) and UX-driven 7-key `docs/design/DESIGN.md` token contracts, native token tests / `stylelint`, and live browser geometry checks |
 | **Execute, Review & Evolve** | `implement` | Red-first Unit execution, readiness preflight, risk-triggered mutation testing, and Static / Behavior / Live proof |
 | | `engineering-principles` | 31 single-hop engineering judgment principles (read 0–2 on real trade-offs; never bulk-loaded) |
 | | `engineering-playbooks` | 12 tactical execution playbooks (`bug-fix`, `perf-issue`, `hillclimb`, `runtime-forensics`, `prototype`, `babysit`, `eval`) |

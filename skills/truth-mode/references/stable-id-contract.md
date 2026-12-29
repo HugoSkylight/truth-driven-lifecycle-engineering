@@ -7,6 +7,7 @@
 
 ```text
 MIS-* ← OC-NNNN ← UJ-NN (步骤 UJ-NN.SXX, 决策点 UJ-NN.DXX) ← US-NNNN/AC-XX (实例 US-NNNN/EX-XX) ← L3 <module>#<seam> / E2E-NN ← L4 <contract>/(FT|PBT)-NN ← path :: Symbol
+                                                    ↖ UX-NN (docs/design/, 对齐 DESIGN.md)
 ```
 
 | Surface | 稳定 ID |
@@ -15,6 +16,7 @@ MIS-* ← OC-NNNN ← UJ-NN (步骤 UJ-NN.SXX, 决策点 UJ-NN.DXX) ← US-NNNN/
 | Outcome | `OC-NNNN` |
 | User Journey | `UJ-NN`、步骤 `UJ-NN.SXX`、决策点 `UJ-NN.DXX`（严禁反向引用 `US-NNNN`） |
 | User Story | `US-NNNN`、`US-NNNN/AC-XX`、`US-NNNN/EX-XX`（严禁平级互指其他 `US-NNNN`） |
+| UX Prototype（L2） | `UX-NN`（`docs/design/UX-NN-<slug>.md` 与同目录定稿 HTML/视觉资产；锚定 `UJ-NN`/节点与 `US-NNNN/AC-XX〔规则名〕` 并对齐 `DESIGN.md`，严禁被 `UJ`/`US` 反向引用或承载业务规则正文） |
 | Domain | 稳定 Context 名与 slug、`## 不变量` 原子编号 `INV-NN`（同文件两位编号唯一） |
 | Module / Architecture（L3） | `<module>#<seam>`（`docs/architecture/ownership.md` 登记的深模块 slug 与 `## Seams` 表内唯一 kebab-case seam 名）、`E2E-NN`（跨载体流程，唯一归属 `docs/architecture/system-overview.md`） |
 | L4 Contract | `<contract-slug>/(FT\|PBT)-NN` |

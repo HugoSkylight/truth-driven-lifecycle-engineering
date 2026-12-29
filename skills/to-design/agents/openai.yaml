@@ -1,4 +1,4 @@
 interface:
   display_name: "To Design"
-  short_description: "Evolve frontend DESIGN.md contracts and verify CSS token parity"
-  default_prompt: "Use $to-design to align CSS custom properties, update DESIGN.md, and run design-system static and geometry checks."
+  short_description: "Manage L2 UX prototypes (docs/design/) and UX-driven DESIGN.md token contracts"
+  default_prompt: "Use $to-design to promote accepted UX prototypes into docs/design/, align DESIGN.md and CSS custom properties, and run static and geometry checks."

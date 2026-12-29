@@ -10,6 +10,7 @@
 | `docs/MISSION.md` | L1 Mission |
 | `docs/outcome/**`、`docs/user-journey/**` | L2 Outcome / User Journey（含 `UJ-NN.DXX`） |
 | `docs/user-story/**` | L2 User Story（SPIDR `Path`/`Rule` + `AC/EX`） |
+| `docs/design/**`（含 `UX-NN` 原型与 `DESIGN.md`）、绑定 CSS `:root` | L2 UX 定稿原型（静态 HTML 与视觉设计图资产）及由 UX 语境驱动的前端 UI 设计系统契约（owner `to-design`） |
 | `docs/domain/**`、`docs/architecture/**` | L3 Domain / `system-overview.md`（含跨模块 `E2E-NN`）/ 深模块 Module（`## 不变量` 原子编号 `INV-NN`、`## Seams` 接缝级单源定义与消费方指针、L3 组件选型与技术命名空间、访问边界与外部提供方登记） |
 | `docs/contracts/**`、原生 schema/DDL、源码、测试（`@covers`）、gate | L4 薄黑盒 Contract（UML + 按需状态机/时序图 + `FT/PBT`）与实现 |
 | `docs/ops/**`、`wiki/**` | Ops |
@@ -25,7 +26,7 @@ git grep -n "<stable-id>" -- docs/
 
 命令在消费仓库根目录执行。
 
-先按 `git diff` 列出本次变动的稳定 ID（`OC-*`、`UJ-*`、`US-NNNN/AC-XX`、`<module>#<seam>`、`<contract>/(FT|PBT)-NN`），再沿稳定 ID 链向上读定义、向下反查全部引用方。源码、`@covers(...)` 测试或 `docs/contracts/**` 变更对契约的受影响选择，在接入 Tier 3 `ssot-lint` 的仓库可运行 `ssot-lint contract --against <base>` 辅助定位；L3 变更不触发数据库扫描或 smoke。
+先按 `git diff` 列出本次变动的稳定 ID（`OC-*`、`UJ-*`、`US-NNNN/AC-XX`、`UX-*`、`<module>#<seam>`、`<contract>/(FT|PBT)-NN`），再沿稳定 ID 链向上读定义、向下反查全部引用方。源码、`@covers(...)` 测试或 `docs/contracts/**` 变更对契约的受影响选择，在接入 Tier 3 `ssot-lint` 的仓库可运行 `ssot-lint contract --against <base>` 辅助定位；L3 变更不触发数据库扫描或 smoke。
 核查范围推导只说明引用关系完整，`semantic_status` 仍须经人工/独立语义审阅确认。
 未识别的 SSOT 变更或断链引用必须显式处理，不能解释为没有影响。`README.md` 等派生导航索引仍走[变更验证](../../implement/references/validation.md#gate-命令清单)的文档治理门禁（未接入时报 `NOT_RUN`），不产生业务节点。
 
@@ -55,6 +56,7 @@ git grep -n "<stable-id>" -- docs/
 7. 跨越产品边界交由外部人工处理的步骤，是否在边界 owner 处显式写清具体外部业务角色、外部动作、产品不感知/不跟踪外部进度声明及用户回到产品的重入动作？
 8. 跨层边两端是否有具体的规则、状态、字段或断言实质对应（无空壳挂名、无未填模板套话、L2 无内部并发机制词、L4 无切片过程尾注）？
 9. 下游条款是否严格保持上游已锁定的成功/失败/不证明边界（例如工作就绪、工作范围与重新检查只证明准备事实与本地分流策略生效，不要求观察单次业务资源访问成功）？
+10. 涉及 `docs/design/**`、`docs/user-journey/**` 或 `docs/user-story/**` 变更时，是否已通过 `UI/UX ↔ US/UJ` 双向交叉验证（范围内用户可见 `UJ`/`US` 零静默遗漏、非界面项显式标 `non-ui`、原型零无主幽灵功能且口径一致，并与 `DESIGN.md` 闭合）？
 
 ## Output
 
