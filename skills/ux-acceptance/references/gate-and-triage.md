@@ -39,7 +39,7 @@
 1. **环境**：测试环境、数据、账号或沙箱前置边界造成 → 修环境后复跑（或列 `preview-sandbox` 前置 `NOT_RUN`），不计入产品缺陷。
 2. **缺陷**：违背已接受 `US-NNNN/AC-XX`、`EX-XX` 或 Contract（含算错钱、假导出、丢数据、越权）→ 交 [`implement`](../../implement/SKILL.md) 按 [bug-fix](../../engineering-playbooks/playbooks/bug-fix.md) 以复现心流修复。
 3. **规则变更**：需新增或改变用户可观察规则 → 交 [`to-story`](../../to-story/SKILL.md) 修订 `AC`（缺决策点单级上交 [`to-outcome`](../../to-outcome/SKILL.md)）。
-4. **视觉与交互态**：只涉及视觉 token、布局、组件外观、交互态或动效 → 交 [`to-design`](../../to-design/SKILL.md)（动效按 [动效验收标准](../../to-design/references/interaction-and-motion.md#动效验收标准) 验收）。
+4. **视觉与交互态**：涉及信息架构、布局、视觉 token、组件外观、交互态或动效 → 交 [`to-design`](../../to-design/SKILL.md)（同步更新 `docs/design/UX-NN` 定稿原型与/或 `DESIGN.md`；动效按 [动效验收标准](../../to-design/references/interaction-and-motion.md#动效验收标准) 验收）。
 5. **实现层体验**：其余不改 `AC` 的体验问题（文案、加载反馈、默认值、草稿保留等）→ 交 `implement` 按单 Unit 免 Plan 直认领修复。
 
 修复单元按仓库托管平台走对应授权写入流程建单（正文只写指针与证据：`UX-NN`、严重度、根因标签、回流入口、复现心流、证据路径、映射锚点、复跑名单与关闭条件）；未获授权交回用户并记 `skip: 未授权提交`。

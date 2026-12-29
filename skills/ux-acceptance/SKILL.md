@@ -15,6 +15,7 @@ description: 功能部署到测试环境后，派 5 到 10 个 Persona 子代理
 |---|---|---|
 | 交付范围与 Story | 调用方给出的 Issue/PR/MR/Plan 认领的 `US-NNNN`（`C1 Card`、锚点、`AC-XX`/`EX-XX`，见 [`to-story`](../to-story/SKILL.md)） | 无范围则询问；无 Story 返 `no story available`（不反推） |
 | 旅程与 Outcome | `UJ-NN`（见 [`to-outcome`](../to-outcome/SKILL.md)）与关联 `OC-NNNN` | 缺旅程仅用 Story 生成心流并在报告注明 |
+| UX 定稿原型（可选） | `docs/design/UX-NN`（见 [`to-design`](../to-design/SKILL.md)）；**仅主控/侦察/汇总可见，严禁透传给 Persona** | 无原型则仅对照 `UJ`/`US` 与真实渲染面走查 |
 | 环境、版本与门禁模式 | URL、部署 SHA/构建号、门禁模式（`preview-sandbox` / `staging-live`）、独立 Persona 账号与初始数据 | 未含交付 head 则停止；未声明模式时结合侦察明确判定 |
 | 不可逆操作授权 | 对删除、支付、对外通知等动作的逐项授权 | 默认禁止，Persona 停在确认步并记录 |
 

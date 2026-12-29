@@ -249,7 +249,7 @@ codex plugin add tdle@tdle-marketplace
 | | [`to-architecture`](skills/to-architecture/SKILL.md) | `L3` 深模块归属（`ownership.md`）、4 列双向闭合 `## Seams`、`system-overview.md` 与按需领域模型 `docs/domain/` |
 | | [`to-contract`](skills/to-contract/SKILL.md) | `L4` 薄黑盒 Coding Design Contract（类图/状态机/时序 + `FT/PBT` 账本 + 按需 Quint/Lean 模型）；支持独立 Contract-First 模式 |
 | | [`to-plan`](skills/to-plan/SKILL.md) | Delivery Plan DAG 与写面互斥原子 Unit 拆分 |
-| | [`to-design`](skills/to-design/SKILL.md) | 前端工程治理：`DESIGN.md` 7 键视觉契约、前端原生 token 单测 / `stylelint` 与真实浏览器几何校验 |
+| | [`to-design`](skills/to-design/SKILL.md) | `L2` UX 定稿原型（`docs/design/UX-NN`，可渲染静态 HTML 与视觉设计图双形态）与 UX 语境驱动的 UI 设计契约（`DESIGN.md` + CSS `:root`）；做 `UI/UX == US/UJ` 双向交叉验证、静态样式检查与真实渲染几何验收 |
 | **实施、评审与演进** | [`implement`](skills/implement/SKILL.md) | Red-first Unit 实施、就绪度预检、风险触发变异测试与三层 Proof（Static / Behavior / Live）验收 |
 | | [`engineering-principles`](skills/engineering-principles/SKILL.md) | 31 条单跳按需读取的工程判断原则（仅在真实两难时深读 0–2 篇，严禁批量扫读） |
 | | [`engineering-playbooks`](skills/engineering-playbooks/SKILL.md) | 12 套专项执行剧本（`bug-fix`、`perf-issue`、`hillclimb`、`runtime-forensics`、`prototype`、`babysit`、`eval` 等，非 SSOT 仓通用） |

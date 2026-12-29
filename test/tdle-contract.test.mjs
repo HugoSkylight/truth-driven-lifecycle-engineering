@@ -748,3 +748,58 @@ test("public zero-compile scripts/install.sh verifies SHA256SUMS (accepts valid 
     fs.rmSync(tmpDir, { recursive: true, force: true });
   }
 });
+
+test("L2 UX accepted prototypes are formalized under docs/design/ with bidirectional UI/UX == US/UJ cross-validation", () => {
+  const uxTemplatePath = path.join(SKILLS_DIR, "to-design/templates/UX-PROTOTYPE.template.md");
+  assert.ok(fs.existsSync(uxTemplatePath), "UX-PROTOTYPE.template.md must exist");
+  const uxTemplate = fs.readFileSync(uxTemplatePath, "utf8");
+  assert.match(uxTemplate, /docs\/design\/UX-NN/);
+  assert.match(uxTemplate, /`UX-NN`/);
+  assert.match(uxTemplate, /`UJ-NN`/);
+  assert.match(uxTemplate, /US-NNNN\/AC-XX/);
+  assert.match(uxTemplate, /DESIGN\.md/);
+  assert.match(uxTemplate, /正向覆盖（US\/UJ → UI\/UX）/);
+  assert.match(uxTemplate, /反向核对（UI\/UX → US\/UJ/);
+  assert.match(uxTemplate, /non-ui:/);
+
+  const toDesign = fs.readFileSync(path.join(SKILLS_DIR, "to-design/SKILL.md"), "utf8");
+  assert.match(toDesign, /docs\/design\/UX-NN/);
+  assert.match(toDesign, /docs\/design\/DESIGN\.md/);
+  assert.match(toDesign, /可渲染静态 HTML 原型/);
+  assert.match(toDesign, /定稿视觉设计图资产/);
+  assert.match(toDesign, /并行探索收敛、定稿分槽落盘/);
+  assert.match(toDesign, /来自 UX 语境/);
+  assert.match(toDesign, /而非从单条 `US\/AC` 机械派生/);
+  assert.match(toDesign, /UI\/UX == US\/UJ/);
+  assert.match(toDesign, /正向覆盖/);
+  assert.match(toDesign, /反向核对/);
+  assert.match(toDesign, /non-ui:/);
+
+  const whitepaper = fs.readFileSync(
+    path.join(SKILLS_DIR, "truth-mode/references/governance-whitepaper.md"),
+    "utf8",
+  );
+  const stableId = fs.readFileSync(
+    path.join(SKILLS_DIR, "truth-mode/references/stable-id-contract.md"),
+    "utf8",
+  );
+  const impactAudit = fs.readFileSync(
+    path.join(SKILLS_DIR, "truth-mode/references/impact-audit.md"),
+    "utf8",
+  );
+  assert.match(whitepaper, /L2 UX Prototype/);
+  assert.match(whitepaper, /docs\/design\//);
+  assert.match(whitepaper, /UI\/UX == US\/UJ/);
+  assert.match(stableId, /UX Prototype（L2）/);
+  assert.match(stableId, /docs\/design\/UX-NN/);
+  assert.match(impactAudit, /docs\/design\/\*\*/);
+  assert.match(impactAudit, /UI\/UX ↔ US\/UJ/);
+
+  const prototype = fs.readFileSync(
+    path.join(SKILLS_DIR, "engineering-playbooks/playbooks/prototype.md"),
+    "utf8",
+  );
+  assert.match(prototype, /探索期草稿不直接提交/);
+  assert.match(prototype, /docs\/design\/UX-NN/);
+  assert.match(prototype, /to-design/);
+});
