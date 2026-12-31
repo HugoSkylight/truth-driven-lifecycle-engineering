@@ -19,6 +19,7 @@ EXPECTED_PLAYBOOKS = {
     "prototype",
     "visual-parity",
     "babysit",
+    "chain-audit",
     "session-pickup",
     "pause-safely",
     "authoring-a-skill",
@@ -206,6 +207,47 @@ class LayoutTests(unittest.TestCase):
         for md_path in sorted(SKILLS_DIR.rglob("*.md")):
             broken.extend(check_relative_links(md_path))
         self.assertEqual(broken, [])
+
+    def test_chain_audit_parallel_branch_triggers(self):
+        audit = (PLAYBOOKS_SKILL_DIR / "playbooks" / "chain-audit.md").read_text(encoding="utf-8")
+        triggers = audit.split("## 触发条件与定位", 1)[1].split("**执行形态**", 1)[0]
+        with self.subTest("two branches sharing a module"):
+            self.assertIn("同一主题下，至少两条并行分支共改同一共享模块即触发。", triggers)
+            self.assertNotRegex(triggers, r"合入顺序敏感|重复计数|diff 膨胀")
+        with self.subTest("disjoint changes without another trigger"):
+            self.assertIn("写面互斥且未命中其他条件时，不触发。", triggers)
+
+    def test_chain_audit_and_multi_agent_handoff_governance_contract(self):
+        chain_audit = (PLAYBOOKS_SKILL_DIR / "playbooks" / "chain-audit.md").read_text(encoding="utf-8")
+        truth_mode = (SKILL_DIR / "SKILL.md").read_text(encoding="utf-8")
+        swarm = (SKILL_DIR / "workflows" / "swarm.md").read_text(encoding="utf-8")
+        pause_safely = (PLAYBOOKS_SKILL_DIR / "playbooks" / "pause-safely.md").read_text(encoding="utf-8")
+        session_pickup = (PLAYBOOKS_SKILL_DIR / "playbooks" / "session-pickup.md").read_text(encoding="utf-8")
+
+        self.assertIn("playbooks/chain-audit.md", truth_mode)
+        for marker in (
+            "跨 MR 接缝契约漂移",
+            "跨 MR 性能与资源级联放大",
+            "跨服务退役与旧路径闭环",
+            "并行分支拓扑与写面互斥",
+            "去重并集 diff",
+            "多代理 Swarm 集成 Owner 制",
+            "长会话上下文退化与交接治理",
+            "LIVE_UNVERIFIED",
+            "docker volume prune -f",
+        ):
+            self.assertIn(marker, chain_audit)
+
+        self.assertIn("集成 Owner 制", swarm)
+        self.assertIn("跨切片死代码与未用导出横扫", swarm)
+        self.assertIn("stall", swarm)
+
+        for marker in ("长会话上下文退化信号", "docker volume prune -f", "原生 Issue 进度评论或已接受 SSOT"):
+            self.assertIn(marker, pause_safely)
+        self.assertIn("原生 Issue 进度评论或已接受 SSOT", session_pickup)
+
+        for text in (chain_audit, truth_mode, swarm, pause_safely, session_pickup):
+            self.assertNotRegex(text, re.compile(r"![0-9]{4}|#[0-9]{4}"))
 
 
 if __name__ == "__main__":

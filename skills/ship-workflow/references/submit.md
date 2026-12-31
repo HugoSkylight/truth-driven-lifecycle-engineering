@@ -36,7 +36,7 @@ MR 标题与 commit subject 同风格：`type(scope): 中文简要描述`。正�
 
 ### MR 角色（Direct / Unit / Root）
 
-- **Direct MR（`Autopilot-full`）**：target 为消费仓默认分支。单个完整 Unit 在本 MR 完成全量验证及单轮独立高阶评审。仅在完整交付、关票前置验收满足且授权覆盖随 merge 关票时写 `Closes #<issue-iid>`，否则用 `Refs #<issue-iid>`。
+- **Direct MR（`Autopilot-full`）**：target 为消费仓默认分支。单个完整 Unit 在本 MR 完成全量验证及独立高阶评审（非平凡或核心改动须在首次 push / 开 MR 前完成跨族独立 [`code-review`](../../code-review/SKILL.md) 并清零 `blocker`/`should`，首轮有已确认 `blocker` 或触及安全/并发/数据迁移修复时完成有界增量复审；仅当调用方显式声明外层托管工作流已强制绑定当前 `HEAD` 的独立评审阶段时除外）。仅在完整交付、关票前置验收满足且授权覆盖随 merge 关票时写 `Closes #<issue-iid>`，否则用 `Refs #<issue-iid>`。
 - **Unit MR（`Autopilot-stack`）**：写明 Parent、独占一行 `Unit: U-XX`、解析后的 target、base 与 head。把 `!IID` 写入 `Delivery DAG` 的 `Track`；若已用 `#Child` 追踪，则从该票用 `Refs` 关联，保留 `Unit:` 行供关联查找。只用 `Refs`。按 [implement](../../implement/SKILL.md) 在当前 target 跑认领检查与门禁；仅完整 US 汇合后才能验证的证明指向根 MR，不标通过、不转移认领。独立高阶评审留给根 MR，GitLab 必需审批和 pipeline 仍生效。
 - **根 MR（`Autopilot-stack`）**：唯一从集成分支指向消费仓默认分支的 MR。查询远端发现未登记的匹配 MR 时，先核对其状态和项目，获得授权后将唯一匹配的 `!IID` 补写到 Plan，不重开；多个匹配由拓扑写者先厘清。仅确认没有旧 MR 后才按授权创建，再回写并读回。正文指向完整 Scope、Plan 和根 MR 实跑证据；独立评审写讨论，不写正文账本。仅完整交付且关票前置验收与授权齐备时用 `Closes`，否则用 `Refs`。
 
@@ -119,7 +119,7 @@ MR 描述的验证块区分实跑结果与未跑原因：
    执行 owner，labels 按本 MR 改动面判定而未照抄 Issue，reviewer 按「取值路径」选取（未挂字段的人已在
    描述中 @ 提及），或在确无候选人时已显式说明留空。
 8. 按本次 surface 的 owner skill 取得结构、语义与适用运行验收结论：L4 设计归 `to-contract`，
-   DAG 发布归 `to-plan`，实现验证归 `implement`。本节不另设集中式设计门禁或文本证明协议。
+   DAG 发布归 `to-plan`，实现验证归 `implement`。非平凡或核心改动的 Direct MR 须在首次 push / 开 MR 前完成独立 [`code-review`](../../code-review/SKILL.md) 并清零 `blocker`/`should`（命中触发条件时含 1 次有界增量复审；`NON_INDEPENDENT_REVIEW` 或核心安全 `unproven` 不得放行），除非调用方显式声明外层托管工作流已强制绑定当前 `HEAD` 的独立评审阶段。本节不另设集中式设计门禁或文本证明协议。
 9. **最小门禁复用与条件式同步复验（禁止 push 前本地重放全量 CI）**：
    - 直接复用 [`implement`](../../implement/SKILL.md) 按[变更验证](../../implement/references/validation.md)最小 gate 原则已取得的当次通过证据，不在 push 前本地解析 `.gitlab-ci.yml` 重放全量阻塞作业；
    - 同步最新 target 分支后，**仅当上游新增提交触及本分支 `Write surface`、依赖锁文件、门禁/构建脚本或受影响测试输入时**，增量复跑受影响的最小 gate；与上述路径无交集的无关上游提交不重复重跑本地门禁；

@@ -1,10 +1,10 @@
 ---
 name: engineering-playbooks
 description: >
-  专项工程执行剧本库（与 SSOT 仓库解耦，任何项目可用）。按需单跳路由到 12 套独立操作剧本：
+  专项工程执行剧本库（与 SSOT 仓库解耦，任何项目可用）。按需单跳路由到 13 套独立操作剧本：
   排障与性能（bug-fix、perf-issue、hillclimb、runtime-forensics、trace-forensics）、
   原型与像素对齐（prototype、visual-parity）、看护与会话连续性（babysit、session-pickup、pause-safely）、
-  Skill 编写与盲测（authoring-a-skill、eval）。常规 L1-L4 设计、实施与交付走 truth-mode / to-* / implement / ship-workflow，不进本 skill。
+  跨 MR 链路体检（chain-audit）、Skill 编写与盲测（authoring-a-skill、eval）。常规 L1-L4 设计、实施与交付走 truth-mode / to-* / implement / ship-workflow，不进本 skill。
 ---
 
 # Engineering Playbooks
@@ -21,6 +21,7 @@ description: >
 | **原型与视觉** | [prototype](playbooks/prototype.md) | 在仓库外用最轻草稿快速裁决设计或行为分叉 |
 | | [visual-parity](playbooks/visual-parity.md) | 两套 UI 实现的像素级图像 diff 等价对齐 |
 | **看护与续接** | [babysit](playbooks/babysit.md) | 值守 PR/MR 冲突、评论线程与 CI 直到 merge-ready |
+| | [chain-audit](playbooks/chain-audit.md) | 跨 MR 链路横向体检、并行分支拓扑收口、Swarm 集成与长会话治理 |
 | | [session-pickup](playbooks/session-pickup.md) | 接手或恢复前序 Agent 的在途工作 |
 | | [pause-safely](playbooks/pause-safely.md) | 暂停前安全挂起工作树与状态，确保可无损续接 |
 | **Skill 演进** | [authoring-a-skill](playbooks/authoring-a-skill.md) | 编写或精简 `SKILL.md`，只留改变决策的文字 |

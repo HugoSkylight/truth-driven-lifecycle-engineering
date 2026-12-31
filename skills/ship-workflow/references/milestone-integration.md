@@ -33,7 +33,7 @@
   5. SSOT 路径增删仍按 [SSOT MR](submit.md#ssot-mr改动-l1l4-设计文档) 的「一次审得完」规模拆分（仅控制单次审阅规模，不禁止混合代码写面）。
 - **单轮双闭环（免拆双 MR，同质防弱化）**：在同一分支内先落契约与 Red-first 测试、再写实现，直接开 1 张 Direct MR：
   1. **机械就绪闭环**：若项目已接入 Tier 3 `ssot-lint`（或等价 `make contract-check`），实施收口对认领契约执行 `ssot-lint readiness --verify-implementation` 与 `make contract-check AGAINST=<base>`（对混合 `docs/contracts/` + 代码交付禁用新增/改写账本行的 `inherited_debt` 设计态豁免、校验新契约或新增 `classDiagram` 生产类型与存储实现来源，并机械拦截删除基线契约、`<<seam>>`、检查 ID、不变量条目或清空 `PBT Hold` 的行为）；未接入时在独立评审与测试实跑中逐项核验；
-  2. **独立评审防弱化闭环**：单轮独立 [`code-review`](../../code-review/SKILL.md) 在 diff 含 `docs/contracts/` 时必须逐行比对 `<base>` 与 `HEAD` 的契约语义，确认未弱化既有不变量、`<<seam>>` 签名、`FT Reject` 或 `PBT Hold`；
+  2. **独立评审防弱化闭环**：首轮独立 [`code-review`](../../code-review/SKILL.md) 在 diff 含 `docs/contracts/` 时必须逐行比对 `<base>` 与 `HEAD` 的契约语义，确认未弱化既有不变量、`<<seam>>` 签名、`FT Reject` 或 `PBT Hold`；
   3. **SSOT 审阅要素**：MR 正文同时附 [submit](submit.md#ssot-mr改动-l1l4-设计文档) 要求的变更图与合并前核对。
 
 ## Autopilot-stack (Rooted MR Tree)

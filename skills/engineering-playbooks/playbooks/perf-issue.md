@@ -14,7 +14,7 @@
    7. `更便宜地做`。
 4. 从 trace 规划修复。跨函数边界先对齐调用方接口与类型边界。实现派给 `ssot-models.md` 中 `perf-issue` 角色绑定的模型，你审 diff。每次尝试先验证再试下一次（[sequence-verifiable-units](../../engineering-principles/principles/sequence-verifiable-units.md)）。
 5. 采集修复后 trace，把前后产物解析后对比（JSON 导入 sqlite 再 diff）。“不确定”或换了表面不算通过，要标出来。
-6. `Then Make it Right`。按 [unslop (code)](../../unslop/references/code.md) 自检，按[变更验证](../../implement/references/validation.md)运行改动面需要的注释、层序、质量与变异门禁，再做单轮独立 [code-review](../../code-review/SKILL.md)。
+6. `Then Make it Right`。按 [unslop (code)](../../unslop/references/code.md) 自检，按[变更验证](../../implement/references/validation.md)运行改动面需要的注释、层序、质量与变异门禁，再做独立 [code-review](../../code-review/SKILL.md)，命中条件时做有界增量复审。
 7. 在 MR 正文引用测量结果。已授权时走 [ship-workflow](../../ship-workflow/SKILL.md)。
 
 持续对着一个指标改进，而不是一次性修复时，改用 [hillclimb](hillclimb.md)。

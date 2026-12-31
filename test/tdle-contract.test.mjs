@@ -206,7 +206,9 @@ test("implement preflight detects repo lint/quality thresholds and forwards them
   assert.match(coder, /主动满足 brief 透传的 lint 规则与代码质量数值阈值/);
 });
 
-test("implement decouples code-review and unslop and hands off next-step choice to user or external orchestrator", () => {
+test("implement decouples code-review and unslop and hands off next-step choice to user or external orchestrator", checkImplementHandoff);
+
+function checkImplementHandoff() {
   const implement = fs.readFileSync(path.join(SKILLS_DIR, "implement/SKILL.md"), "utf8");
   const validation = fs.readFileSync(path.join(SKILLS_DIR, "implement/references/validation.md"), "utf8");
   assert.match(implement, /不内嵌 `unslop` 与 `code-review`/);
@@ -215,8 +217,12 @@ test("implement decouples code-review and unslop and hands off next-step choice 
   assert.match(implement, /本地默认不重复跑全量变异/);
   assert.match(validation, /本地开发与首次推分支前默认不重复运行全量变异/);
   assert.doesNotMatch(implement, /按风险分级评审/);
-  assert.doesNotMatch(implement, /Multica/i);
-});
+  assertOrchestratorNeutral(implement);
+}
+
+function assertOrchestratorNeutral(text) {
+  assert.doesNotMatch(text, /\bMultica\b/i);
+}
 
 test("scenario derivation and code-review enforce production reachability, fault budget, and blast-radius bounds", () => {
   const designMethod = fs.readFileSync(
@@ -503,6 +509,7 @@ test("TDLE contains zero monorepo-specific or product-specific path leaks", () =
     const rel = relativePosix(REPO_ROOT, file);
     if (rel === "test/tdle-contract.test.mjs" || rel === "package-lock.json") continue;
     const text = fs.readFileSync(file, "utf8");
+    assert.doesNotThrow(() => assertOrchestratorNeutral(`${rel}\n${text}`), rel);
     for (const re of forbidden) {
       if (re.source === "\\.agents\\/skills\\b" && INSTALL_TARGET_OWNERS.test(rel)) continue;
       const match = rel.match(re) ?? text.match(re);
@@ -802,4 +809,73 @@ test("L2 UX accepted prototypes are formalized under docs/design/ with bidirecti
   assert.match(prototype, /探索期草稿不直接提交/);
   assert.match(prototype, /docs\/design\/UX-NN/);
   assert.match(prototype, /to-design/);
+});
+
+test("same-family review is non-independent at every reasoning tier", () => {
+  for (const file of ["code-review/SKILL.md", "truth-mode/references/capabilities.md"]) {
+    const text = fs.readFileSync(path.join(SKILLS_DIR, file), "utf8");
+    assert.match(text, /同厂商同模型族.*同代变体.*高\/同\/低推理档位.*NON_INDEPENDENT_REVIEW/, file);
+    assert.doesNotMatch(text, /同厂商同代低档位/, file);
+  }
+});
+
+test("review entry points allow bounded follow-up after the initial review", () => {
+  const agent = parseYaml(fs.readFileSync(path.join(SKILLS_DIR, "code-review/agents/openai.yaml"), "utf8"));
+  assert.match(agent.interface.short_description, /bounded follow-up/i);
+  assert.doesNotMatch(agent.interface.short_description, /single-pass/i);
+  const readmeEn = fs.readFileSync(path.join(REPO_ROOT, "README.md"), "utf8");
+  assert.doesNotMatch(readmeEn, /single-pass/i, "README.md");
+  for (const file of [
+    "README.zh-CN.md", "skills/code-review/SKILL.md", "skills/truth-mode/references/capabilities.md",
+    "skills/engineering-playbooks/playbooks/bug-fix.md", "skills/engineering-playbooks/playbooks/perf-issue.md",
+    "skills/ship-workflow/references/milestone-integration.md",
+  ]) {
+    const text = fs.readFileSync(path.join(REPO_ROOT, file), "utf8");
+    assert.doesNotMatch(text, /单轮(?:分级收口|独立高阶评审|(?:独立)? \[`?code-review)/, file);
+  }
+});
+
+test("code-review, implement, ship-workflow, capabilities, and unslop close the review vacuum and enforce adversarial probes, bounded re-review, and verifiable independence", () => {
+  const implement = fs.readFileSync(path.join(SKILLS_DIR, "implement/SKILL.md"), "utf8");
+  const codeReview = fs.readFileSync(path.join(SKILLS_DIR, "code-review/SKILL.md"), "utf8");
+  const rubric = fs.readFileSync(path.join(SKILLS_DIR, "code-review/references/review-rubric.md"), "utf8");
+  const truthMode = fs.readFileSync(path.join(SKILLS_DIR, "truth-mode/SKILL.md"), "utf8");
+  const capabilities = fs.readFileSync(path.join(SKILLS_DIR, "truth-mode/references/capabilities.md"), "utf8");
+  const dispatch = fs.readFileSync(path.join(SKILLS_DIR, "truth-mode/references/dispatch.md"), "utf8");
+  const shipWorkflow = fs.readFileSync(path.join(SKILLS_DIR, "ship-workflow/SKILL.md"), "utf8");
+  const submit = fs.readFileSync(path.join(SKILLS_DIR, "ship-workflow/references/submit.md"), "utf8");
+  const unslopCode = fs.readFileSync(path.join(SKILLS_DIR, "unslop/references/code.md"), "utf8");
+
+  // 1. Close review vacuum while preserving external orchestrator neutrality
+  assert.doesNotMatch(implement, /或直接按 \[`ship-workflow`\]/);
+  assert.match(implement, /非平凡或核心改动的 Direct MR 进入 \[`ship-workflow`\].*必须先完成独立 \[`code-review`\]/);
+  assert.match(truthMode, /\[`implement`\].*→ 独立评审 \[`code-review`\]/);
+  assert.match(shipWorkflow, /独立评审准入（非平凡 \/ 核心 Direct MR）/);
+  assert.match(submit, /非平凡或核心改动的 Direct MR 须在首次 push \/ 开 MR 前完成独立 \[`code-review`\]/);
+
+  // 2. Bounded incremental re-review on confirmed blocker / high-risk fixes
+  assert.match(codeReview, /有界增量复审/);
+  assert.match(codeReview, /修复增量 diff \+ 受影响不变量/);
+  assert.match(rubric, /有界复核/);
+
+  // 3. Verifiable cross-family independence & personal-config egress pre-authorization
+  assert.match(codeReview, /NON_INDEPENDENT_REVIEW/);
+  assert.match(codeReview, /REVIEW_EGRESS_UNAUTHORIZED/);
+  assert.match(codeReview, /作者模型 ID.*评审模型 ID.*评审模型提供方\/族/);
+  assert.match(capabilities, /NON_INDEPENDENT_REVIEW/);
+  assert.match(capabilities, /REVIEW_EGRESS_UNAUTHORIZED/);
+  assert.match(dispatch, /REVIEW_EGRESS_UNAUTHORIZED/);
+  assert.match(dispatch, /已预授权且\*\*同样满足异于作者模型族\*\*/);
+
+  // 4. 5 bad-boundary adversarial probes, test-modification premise redline, dual-proof, /tmp repro, unproven blocks merge-ready
+  assert.match(codeReview, /高风险对抗破坏探针（Adversarial Probe Gate）/);
+  assert.match(codeReview, /keepalive_expiry/);
+  assert.match(codeReview, /EXPLAIN \(ANALYZE, BUFFERS\)/);
+  assert.match(codeReview, /改测试反问生产前提/);
+  assert.match(implement, /改测试反问生产前提/);
+  assert.match(codeReview, /同机制模式横扫/);
+  assert.match(codeReview, /LIVE_UNVERIFIED/);
+  assert.match(unslopCode, /LIVE_UNVERIFIED/);
+  assert.match(codeReview, /\/tmp/);
+  assert.match(codeReview, /`unproven` 并阻断合入就绪/);
 });

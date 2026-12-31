@@ -10,7 +10,7 @@ English | [简体中文](README.zh-CN.md)
 
 Traditional SDLC assumes the same human team holds implicit context across requirements, architecture, code, and tests. When coding agents become primary executors, four failure modes compound rapidly: implicit context vanishes between sessions, specs drift from implementation, agents pass gates with hollow or tautological tests ("fake green"), and `AGENTS.md` files accumulate conflicting prose patches over time.
 
-TDLE replaces prose wishful thinking with explicit Single-Source-of-Truth (SSOT) ownership, **zero reverse dependency** on your repository, a pure-Go local multi-harness runtime (`ssotctl`), an optional standalone multi-language contract and anti-hollow-test verifier ([`tools/ssot-lint/`](tools/ssot-lint/)), and a closed set of **16 lifecycle skills**, **31 engineering principles**, and **12 execution playbooks**. Delete TDLE anytime and your repository continues to build and pass CI 100% independently.
+TDLE replaces prose wishful thinking with explicit Single-Source-of-Truth (SSOT) ownership, **zero reverse dependency** on your repository, a pure-Go local multi-harness runtime (`ssotctl`), an optional standalone multi-language contract and anti-hollow-test verifier ([`tools/ssot-lint/`](tools/ssot-lint/)), and a closed set of **16 lifecycle skills**, **31 engineering principles**, and **13 execution playbooks**. Delete TDLE anytime and your repository continues to build and pass CI 100% independently.
 
 ![TDLE Architecture Overview](assets/tdle-architecture.png)
 
@@ -59,7 +59,7 @@ flowchart LR
     L4 --> Plan["to-plan<br/>(Optional Multi-Unit DAG)"]
     L4 --> Impl["implement<br/>(Red-First + 3-Layer Proof)"]
     Plan --> Impl
-    Playbooks --> Review["code-review & unslop<br/>(Single-Pass + L1-L5 Safety Ladder)"]
+    Playbooks --> Review["code-review & unslop<br/>(Independent Review + L1-L5 Safety Ladder)"]
     Impl --> Review
     Review --> Ship["ship-workflow & ux-acceptance<br/>(PR/MR + Persona Browser Audit)"]
     Ship --> Retro["retro (Harness RSI)<br/>Dreaming Prune + Holdout Check"]
@@ -254,9 +254,9 @@ Once installed, TDLE routes automatically through `truth-mode` or explicit skill
 | | [`to-design`](skills/to-design/SKILL.md) | `L2` UX accepted prototypes (`docs/design/UX-NN`, renderable static HTML + visual design assets) and UX-context-driven UI design contract (`DESIGN.md` + CSS `:root`); bidirectional `UI/UX == US/UJ` cross-validation, static style checks, and live browser geometry verification |
 | **Execute, Review & Evolve** | [`implement`](skills/implement/SKILL.md) | Red-first Unit execution, readiness preflight, risk-triggered mutation testing, and Static / Behavior / Live proof |
 | | [`engineering-principles`](skills/engineering-principles/SKILL.md) | 31 single-hop engineering judgment principles (read 0–2 on real trade-offs; never bulk-loaded) |
-| | [`engineering-playbooks`](skills/engineering-playbooks/SKILL.md) | 12 tactical execution playbooks (`bug-fix`, `perf-issue`, `hillclimb`, `runtime-forensics`, `prototype`, `babysit`, `eval`, etc.) |
+| | [`engineering-playbooks`](skills/engineering-playbooks/SKILL.md) | 13 tactical execution playbooks (`bug-fix`, `perf-issue`, `hillclimb`, `runtime-forensics`, `prototype`, `babysit`, `chain-audit`, `eval`, etc.) |
 | | [`unslop`](skills/unslop/SKILL.md) | Single-hop anti-slop router across `writing` (clear prose), `code` (diff simplification & read-only debt survey), and `design` (anti-boilerplate UI/architecture) |
-| | [`code-review`](skills/code-review/SKILL.md) | Single-pass independent high-reasoning spec & safety review with the `L1–L5` safety confidence ladder (`nit` items are dismissed, preventing scope creep) |
+| | [`code-review`](skills/code-review/SKILL.md) | Independent high-reasoning spec & safety review (with bounded incremental re-review on confirmed fixes) and the `L1–L5` safety confidence ladder (`nit` items are dismissed, preventing scope creep) |
 | | [`ship-workflow`](skills/ship-workflow/SKILL.md) | Dual-axis Code Forge (GitHub / GitLab) × Work Tracker (Issues / Linear / Jira / Notion) delivery topology, hard confirmation gates, and post-write read-back |
 | | [`ux-acceptance`](skills/ux-acceptance/SKILL.md) | Post-deploy walkthrough by 5–10 isolated Personas in real browsers with mechanical record audit and self-contained HTML visual reports |
 | | [`retro`](skills/retro/SKILL.md) | Cross-harness session retrospective and periodic Dreaming rule pruning (`PRUNE / MERGE / PROMOTE / TUNE`) gated by `Trigger + Holdout` verification |

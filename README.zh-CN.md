@@ -10,7 +10,7 @@
 
 传统 SDLC 假设需求、架构、代码与测试由同一批工程师长期共享隐含上下文；当编码代理成为主力执行者后，四类系统性退化会迅速放大：跨会话隐含上下文丢失、设计文档与实现漂移、Agent 用空壳/永真断言凑“假绿”过门禁，以及 `AGENTS.md` 在历次事故后只增不减地堆成冲突补丁集。
 
-TDLE 用清晰归属的分层真源（SSOT）替代口头叮嘱，遵循**零反向依赖原则**（不强迫业务仓在 CI 安装插件或写私有配置），通过 GitHub Releases 公开分发预编译跨平台本地协同运行时 `ssotctl` 与可选独立中立契约检查器 [`tools/ssot-lint/`](tools/ssot-lint/)，配套 **16 个闭集技能**、**31 条工程判断原则**与 **12 套执行剧本**。随时卸载 TDLE，业务仓库依然 100% 独立构建并通过 CI。
+TDLE 用清晰归属的分层真源（SSOT）替代口头叮嘱，遵循**零反向依赖原则**（不强迫业务仓在 CI 安装插件或写私有配置），通过 GitHub Releases 公开分发预编译跨平台本地协同运行时 `ssotctl` 与可选独立中立契约检查器 [`tools/ssot-lint/`](tools/ssot-lint/)，配套 **16 个闭集技能**、**31 条工程判断原则**与 **13 套执行剧本**。随时卸载 TDLE，业务仓库依然 100% 独立构建并通过 CI。
 
 ![TDLE 全景架构图](assets/tdle-architecture-zh.png)
 
@@ -59,7 +59,7 @@ flowchart LR
     L4 --> Plan["to-plan<br/>(多 Unit 写面互斥 DAG)"]
     L4 --> Impl["implement<br/>(Red-First + 三层 Proof)"]
     Plan --> Impl
-    Playbooks --> Review["code-review & unslop<br/>(单轮收口 + L1-L5 安全置信梯)"]
+    Playbooks --> Review["code-review & unslop<br/>(独立评审 + L1-L5 安全置信梯)"]
     Impl --> Review
     Review --> Ship["ship-workflow & ux-acceptance<br/>(PR/MR 看护 + 多 Persona 真机走查)"]
     Ship --> Retro["retro (Harness RSI)<br/>Dreaming 减法修剪 + Holdout 验证"]
@@ -252,9 +252,9 @@ codex plugin add tdle@tdle-marketplace
 | | [`to-design`](skills/to-design/SKILL.md) | `L2` UX 定稿原型（`docs/design/UX-NN`，可渲染静态 HTML 与视觉设计图双形态）与 UX 语境驱动的 UI 设计契约（`DESIGN.md` + CSS `:root`）；做 `UI/UX == US/UJ` 双向交叉验证、静态样式检查与真实渲染几何验收 |
 | **实施、评审与演进** | [`implement`](skills/implement/SKILL.md) | Red-first Unit 实施、就绪度预检、风险触发变异测试与三层 Proof（Static / Behavior / Live）验收 |
 | | [`engineering-principles`](skills/engineering-principles/SKILL.md) | 31 条单跳按需读取的工程判断原则（仅在真实两难时深读 0–2 篇，严禁批量扫读） |
-| | [`engineering-playbooks`](skills/engineering-playbooks/SKILL.md) | 12 套专项执行剧本（`bug-fix`、`perf-issue`、`hillclimb`、`runtime-forensics`、`prototype`、`babysit`、`eval` 等，非 SSOT 仓通用） |
+| | [`engineering-playbooks`](skills/engineering-playbooks/SKILL.md) | 13 套专项执行剧本（`bug-fix`、`perf-issue`、`hillclimb`、`runtime-forensics`、`prototype`、`babysit`、`chain-audit`、`eval` 等，非 SSOT 仓通用） |
 | | [`unslop`](skills/unslop/SKILL.md) | 反 Slop 单跳入口：`writing`（清晰写作去 AI 腔）、`code`（增量简化与存量只读反补丁债）、`design`（反过度抽象与去模板味） |
-| | [`code-review`](skills/code-review/SKILL.md) | 单轮独立高阶评审，配备 `L1–L5` 安全置信梯（`nit` 一律附理由 `dismissed`，严防讨好式扩写面） |
+| | [`code-review`](skills/code-review/SKILL.md) | 独立高阶评审及必要的有界增量复审，配备 `L1–L5` 安全置信梯（`nit` 一律附理由 `dismissed`，严防讨好式扩写面） |
 | | [`ship-workflow`](skills/ship-workflow/SKILL.md) | 双轴识别代码托管（GitHub / GitLab）× 任务系统（Issues / Linear / Jira / Notion / 飞书）、硬确认门与写后 Read-back |
 | | [`ux-acceptance`](skills/ux-acceptance/SKILL.md) | 部署后派 5–10 个无上帝视角 Persona 在真实浏览器走查，机械审计记录并生成自包含 HTML 可视化报告 |
 | | [`retro`](skills/retro/SKILL.md) | 跨 Harness 会话复盘与周期性 Dreaming 规则修剪（`PRUNE / MERGE / PROMOTE / TUNE`），强制 `Trigger + Holdout` 防过拟合 |

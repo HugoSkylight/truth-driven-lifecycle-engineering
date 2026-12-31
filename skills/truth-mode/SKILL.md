@@ -20,7 +20,7 @@ TDLE 统一入口。先读最近的 `AGENTS.md`，用户指令优先。事实归
 | 前置澄清 | 想法模糊、未定名、可能对应多种问题形态或缺少客观验收 | [`clarity`](../clarity/SKILL.md)（产物为 `candidate`，不写 SSOT） |
 | L1–L4 设计 | 事实归属不清，或某层 owner 缺失/需改（已获 Human 接受） | L1/L2 上半层 [`to-outcome`](../to-outcome/SKILL.md) · L2 Story [`to-story`](../to-story/SKILL.md) · L2 UX 原型与 UI 契约 [`to-design`](../to-design/SKILL.md)（与 UJ/US 并行收敛、分槽落盘） · L3 架构 [`to-architecture`](../to-architecture/SKILL.md)（简单项目可由用户选轻档合入 L4） · L4 契约 [`to-contract`](../to-contract/SKILL.md) |
 | 计划 | 设计已接受但需多 Unit 拆分、前置底座或写面互斥的 Delivery DAG | [`to-plan`](../to-plan/SKILL.md)（单 Unit 免 Plan 直入 `implement`） |
-| 实施与验真 | 任务/Plan、Contract 与写面就绪并获授权 | [`implement`](../implement/SKILL.md) · 独立评审 [`code-review`](../code-review/SKILL.md) · 反 Slop [`unslop`](../unslop/SKILL.md) |
+| 实施与验真 | 任务/Plan、Contract 与写面就绪并获授权 | [`implement`](../implement/SKILL.md) → 独立评审 [`code-review`](../code-review/SKILL.md)（非平凡/核心 Direct MR 首次 push/开 MR 前默认必经，除非外层编排已强制绑定 `HEAD` 的独立评审） · 按需反 Slop [`unslop`](../unslop/SKILL.md) |
 | 交付与验收 | 需写远端 PR/MR/工单、看护合入、真机体验验收或环境复盘 | [`ship-workflow`](../ship-workflow/SKILL.md) · [`ux-acceptance`](../ux-acceptance/SKILL.md) · [`retro`](../retro/SKILL.md) |
 
 **核心红线（Stop and escalate）**：
@@ -32,7 +32,7 @@ TDLE 统一入口。先读最近的 `AGENTS.md`，用户指令优先。事实归
 
 常规设计、实施与交付直接走上表 owner；遇到专项场景按需单跳读取：
 
-- **12 套专项执行剧本**：排障/性能、原型/像素对齐、MR 看护/会话续接与 Skill 盲测，见 [`engineering-playbooks`](../engineering-playbooks/SKILL.md)（非 SSOT 仓库也可直接触发）。
+- **13 套专项执行剧本**：排障/性能、原型/像素对齐、MR 看护/会话续接、跨 MR 链路体检（[chain-audit](../engineering-playbooks/playbooks/chain-audit.md)）与 Skill 盲测，见 [`engineering-playbooks`](../engineering-playbooks/SKILL.md)（非 SSOT 仓库也可直接触发）。
 - **8 张多模型与专项卡片**：[council](workflows/council.md)（独立会审裁决） · [interrogate](workflows/interrogate.md)（多模型对抗挑刺） · [arena](workflows/arena.md)（同题多候选竞标） · [swarm](workflows/swarm.md)（并发分片覆盖） · [benchmark-checklist](workflows/benchmark-checklist.md)（性能数字核验） · [no-comments](workflows/no-comments.md)（评审前清注释） · [show-me-your-work](workflows/show-me-your-work.md)（仓外 `/tmp` 决策轨迹） · [bugbot-triage](workflows/bugbot-triage.md)（审查机器人分诊）
 
 ## 3. 工程判断原则与多 Harness 协作

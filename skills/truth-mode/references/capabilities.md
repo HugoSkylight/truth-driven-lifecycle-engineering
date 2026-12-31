@@ -8,7 +8,7 @@
 - **brief 自带规则。** 把 [worker](../worker.md) 全文贴在 brief 开头，再写目标、任务、写面、授权与验收。不要求子代理先去读文件，低阶模型常常不读。
 - **默认启用全新子代理。** 返修轮、追补指令、重试或下一队列项都派合并了完整上下文的新子代理。仅当旧代理独占昂贵本地状态（未移交的 worktree 改动或仍在运行的进程）时才续接。废弃旧代理先显式停止并核实已退出，再启动接替者。
 - **传文件指针，主控对 diff 负全责。** 给子代理传精确路径、基线 SHA 与契约指针，不大段粘贴事实正文。主控亲自审查每个子代理的 diff 并独立撰写总结，不转发子代理自述。
-- **独立评审缺位即保持阻塞。** direct MR、MR 树根 MR 与非实施交付需要独立评审。没有非作者的独立高阶模型实际跑完时，不拿自审、单测全绿或 CI 通过充当评审结论，记 `BLOCKED: independent review`，保持 merge-ready 与合入关闭，并列出已跑与缺失席位。MR 树内部 Unit 不设该席位。纯探索类 fan-out 无子代理时可退化为带标注的单次顺序执行。
+- **独立评审缺位即保持阻塞。** direct MR、MR 树根 MR 与非实施交付需要独立评审。没有非作者的**跨模型族**独立高阶模型实际跑完时，不拿 `inline fallback`、作者同模型自审、同厂商同模型族互审（含同代变体及高/同/低推理档位）、单测全绿或 CI 通过充当评审结论（上述情况必须标 `NON_INDEPENDENT_REVIEW`），记 `BLOCKED: independent review`，保持 merge-ready 与合入关闭，并列出已跑与缺失席位。MR 树内部 Unit 不设该席位。纯探索类 fan-out 无子代理时可退化为带标注的单次顺序执行。
 
 ## 1. 12 个细粒度模型角色
 
@@ -26,7 +26,7 @@
 | `swarm` | 否 | [swarm](../workflows/swarm.md) 分片覆盖审计、竞速与批量验证 worker；承接 [`ux-acceptance`](../../ux-acceptance/SKILL.md) 浏览器 Persona 走查时需具备多模态视觉能力 |
 | `knowledge` | 否 | SSOT 文档、L1 至 L4 设计措辞、契约文本修订与治理说明 |
 | `design` | 否 | 需求范围收敛、L1 至 L4 架构与契约设计、Delivery Plan 拆分 |
-| `review` | 是 | 独立只读评审面板，承接 `design-review`、单轮 [code-review](../../code-review/SKILL.md)（参考 `sol-loop` 分级）及按需 [interrogate](../workflows/interrogate.md) 与 [council](../workflows/council.md)，仅限绑定高阶推理模型 |
+| `review` | 是 | 独立只读评审面板，承接 `design-review`、[code-review](../../code-review/SKILL.md)（首轮按 `sol-loop` 分级，命中条件时做有界增量复审）及按需 [interrogate](../workflows/interrogate.md) 与 [council](../workflows/council.md)，仅限绑定高阶推理模型 |
 | `arbitration` | 否 | 跨模型评审出现未决 `blocker` 分歧时的证据核实与独立裁决，不替代人类决策 |
 
 ## 2. 配置校验、`review excludes` 与回退链
@@ -43,7 +43,7 @@
 1. **当前宿主全局 `ssot-models.md` 优先。** 当 `models.present=true` 且 `models.valid=true` 且目标角色在 `bindings` 中有记录时，按解析出的 `{ model, effort, agent }` 用当前宿主原生参数派发（`model` 为 `inherit-parent` 或 `auto` 时省略宿主 `model` 参数以继承当前会话模型）。
 2. **坏表硬停指定切换。** 当 `models.present=true` 但 `models.valid=false` 时，如实报告 `models.issues`，暂停依赖指定模型切换的步骤，不消费损坏配置；不依赖模型切换的本地工作继续。
 3. **宿主角色配置与当前会话回退。** 当 `models.present=false` 或目标角色未在 `ssot-models.md` 列出时，仍然派发子代理，只是不指定绑定（OMP 的 `task` 不填 `agent`），由宿主已配置的角色模型执行，宿主未配置时用当前会话模型，并如实披露实际模型身份，绝不声称多模型覆盖。
-4. **高阶独立评审铁律。** 不同模型家族、独立上下文、不同评审轴是三个独立事实，必须按实情分别声明。同模型的独立子代理只是独立上下文而非多模型，同一会话切换人设不算独立评审。无非作者的高阶评审模型可运行时，评审门保持 `BLOCKED: independent review`，禁止合入。
+4. **高阶独立评审铁律。** 不同模型家族、独立上下文、不同评审轴是三个独立事实，必须按实情分别声明。同模型的独立子代理只是独立上下文而非多模型，同厂商同模型族互审（含同代变体及高/同/低推理档位）不算跨家族独立评审，同一会话切换人设（`inline fallback`）不算独立评审——上述情形一律显式标 `NON_INDEPENDENT_REVIEW`，不可满足核心/非平凡 MR 评审前置。无非作者跨家族高阶评审模型可运行时，评审门保持 `BLOCKED: independent review`，禁止合入；备选模型链（个人配置 `review` 面板或已信任对端）中每项同样须满足跨模型族，故障/限流时绝不静默换用同族或未授权模型。
 
 ## 3. 宿主无关能力原语
 
@@ -59,6 +59,6 @@ TDLE 不绑定任何单一宿主，也不在规则中枚举具体宿主的私有
 
 ## 4. 源码外送、托管平台与环境边界
 
-个人模型绑定只是偏好表，不构成向新接收方外送源码的授权。调用跨接收方外部模型前，必须先按 [interaction-gates](../../ship-workflow/references/interaction-gates.md) 与 [code-review](../../code-review/SKILL.md) 取得针对具体接收方与文件范围的显式授权，严禁夹带凭据或无关源码。部署或操作托管平台（如 Railway、Fly、Vercel、K8s 或远端主机）前必须先加载项目或宿主中对应的平台 skill，平台 skill 缺失时先向用户如实披露缺口并停下，不裸跑平台部署 CLI。工具可执行不代表目标运行面就绪，本机交叉编译不替代目标 OS 实机验证，mock 通过不替代真实端到端验收。
+个人模型绑定只是偏好表，不构成向新接收方外送源码的授权。调用跨接收方外部模型前，必须先通过个人配置一次性预授权目标端点与仓库范围（如 `<ssotctl> peer trust grant <id> --mode read-only --scope global|repo` 或宿主个人配置，绝不写入仓库 SSOT），或按 [interaction-gates](../../ship-workflow/references/interaction-gates.md) 与 [code-review](../../code-review/SKILL.md) 取得针对具体接收方与文件范围的显式授权，严禁夹带凭据或无关源码。已预授权的跨模型评审无需逐次中途卡交互门；未预授权时必须显式返回 `REVIEW_EGRESS_UNAUTHORIZED` 并 fail-closed，绝不静默降级为自审或换用未授权模型。部署或操作托管平台（如 Railway、Fly、Vercel、K8s 或远端主机）前必须先加载项目或宿主中对应的平台 skill，平台 skill 缺失时先向用户如实披露缺口并停下，不裸跑平台部署 CLI。工具可执行不代表目标运行面就绪，本机交叉编译不替代目标 OS 实机验证，mock 通过不替代真实端到端验收。
 
 **浏览器 Persona 视觉能力守卫**：承接 [`ux-acceptance`](../../ux-acceptance/SKILL.md) 真实浏览器走查的子代理（默认沿用 `swarm` 绑定）需要具备多模态视觉能力的模型。若所选模型不支持图像视觉，必须强制降级为「只截屏落盘 + 只读 DOM/可见文本/属性核对」，**严禁反复 `read` 图片文件**，并在报告 `NOT_RUN` 项中显式标注视觉检视受限（`NOT_RUN: visual inspection`）。

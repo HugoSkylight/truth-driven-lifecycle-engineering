@@ -133,7 +133,7 @@ TDLE 插件与业务仓库 CI 保持解耦，工具职责一分为二：
 `SKILL.md` 拥有阶段顺序、何时派发、输入范围、fallback 和综合责任；同一 skill 的
 `references/personas/*.md` 仅用于必要的隔离执行角色（如 `implement` 并行委派编码 Unit 时的 `contract-coder`），每份使用中文规则正文，保留
 `You are the ...` 角色名、代码标识符、路径与固定输出字段，统一包含 `## Owns`、
-`## Review/Work for`、`## Does not own`、`## Return`。设计期独立评审统一收敛在 L4 `design-review`（1 次），实施期独立评审统一收敛在确定性门禁通过后的 `code-review`：完整单 Unit direct MR 评审本 Unit diff 1 轮；同一 US 或完整功能拆成 Unit MR 树时只评审根 MR 完整 diff 1 轮，风险触发的正式变异同样在该完整 diff 上执行一次。Unit MR 保留 Red-first、行为收绿、执行者本地简化和确定性门禁，不逐个派发 Reviewer；评审修复以新提交落在集成分支。不在中间层或代码清理阶段重复派发 Reviewer Persona。
+`## Review/Work for`、`## Does not own`、`## Return`。设计期独立评审统一收敛在 L4 `design-review`（1 次），实施期独立评审统一收敛在确定性门禁通过后的 `code-review`：完整单 Unit direct MR 评审本 Unit diff 1 轮；同一 US 或完整功能拆成 Unit MR 树时只评审根 MR 完整 diff 1 轮，风险触发的正式变异同样在该完整 diff 上执行一次。Unit MR 保留 Red-first、行为收绿、执行者本地简化和确定性门禁，不逐个派发 Reviewer；评审修复以新提交落在集成分支。完整评审后，按 [code-review](../../code-review/SKILL.md) 的触发条件对修复增量做一次有界复审。不在中间层或代码清理阶段重复派发 Reviewer Persona。
 
 调用者派发前必须读取全文，把完整内容与当前事实指针、精确范围、输出要求原样传递，
 不得从记忆概述。Persona 只分配执行职责，不拥有 L1-L4 事实、不批准语义，不授予写面、

@@ -25,6 +25,7 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 ## Small implementation loop & 三层 Proof
 
 - **Red-first 反假绿**：写入前查既有实现与最近测试，优先增强断言或扩展用例；认领的 `E2E/FT/PBT` 先落地并附单行 `@covers(...)` 反向认领，确认因目标行为缺口变红后再写生产代码。拒绝空函数体、无断言/常量断言/无条件跳过或缺少四语言 `PBT` 原生锚点的假实现。不修改或弱化未认领冻结断言。
+- **改测试反问生产前提**：凡为修绿 CI 或测试而修改既有测试的时钟、顺序、重试、超时、跳过逻辑或删除断言，必须先显式证明生产路径在同等时钟偏差、并发竞态或乱序下不失效；否则不得以改测试收绿，必须回修生产实现。
 - **逐问题回归闭环**：把本次已验证的问题逐项登记为回归条目。每个条目都必须绑定至少一个可区分的自动化用例，保留修复前能复现原失败信号的 RED 证据，修复后通过同一断言，并覆盖对应的正常路径或恢复路径。不能用一个笼统的通过断言代替多个问题，也不能把无法复现的现象标成已修复。
 - **三层实证（按[变更验证](references/validation.md)选层，风险触发器不得豁免）**：
   1. **Static**：编译（含受影响平台交叉编译）、类型检查、lint 与[变更验证](references/validation.md#gate-命令清单)适用门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；
@@ -44,7 +45,7 @@ description: 执行已接受 L4 设计下的 Delivery Plan 或单个 Unit，按 
 2. **行为层收绿**：写最小生产实现，跑绿认领的 `FT/PBT` 与可在当前 target 实跑的 `E2E`。
 3. **复跑受影响检查**：重跑认领测试与编译（含受影响平台交叉编译）。
 4. **确定性门禁**：语言现代化（仓库提供时如 `go fix` 跑至不动点，冲突回退）、开工前识别的仓库 lint 与代码质量门禁（如语言原生 linter、`quality-changed-check` 复杂度/重复率/覆盖率、已配置的注释与层序检查）以及[变更验证](references/validation.md#gate-命令清单)命中的其它门禁（接入 `ssot-lint` 时含 `ssot-lint readiness --verify-implementation`，未接入报 `NOT_RUN`）；Direct 路径命中风险触发器时满足正式变异门禁（若消费仓 CI 已配置强制增量变异作业，本地默认不重复跑全量变异，交由 CI 兜底，仅对 CI 报出的 `SURVIVED` 或平台受限 `NOT_RUN` 在本地定向补跑）。
-5. **收口交接（交由用户或外层编排选择后续步骤）**：`implement` 内部**不跳读或自动执行 [`unslop`](../unslop/SKILL.md) 与 [`code-review`](../code-review/SKILL.md)**，也不在内部派发评审子代理。门禁与测试全部通过后，如实汇报三层 Proof 与验证证据，交由用户按需选择下一步（进入独立 [`code-review`](../code-review/SKILL.md)、执行 [`unslop`](../unslop/SKILL.md)，或直接按 [`ship-workflow`](../ship-workflow/SKILL.md) 提交/开 MR）；若运行在托管独立评审或清理阶段的外层编排器中，直接交由外层编排进入下一阶段。提交/看护与体验验收分别由 [`ship-workflow`](../ship-workflow/SKILL.md)、[babysit](../engineering-playbooks/playbooks/babysit.md)、[`ux-acceptance`](../ux-acceptance/SKILL.md) 与 [`retro`](../retro/SKILL.md) 承接。
+5. **收口交接（交由用户或外层编排选择后续步骤）**：`implement` 内部**不跳读或自动执行 [`unslop`](../unslop/SKILL.md) 与 [`code-review`](../code-review/SKILL.md)**，也不在内部派发评审子代理。门禁与测试全部通过后，如实汇报三层 Proof 与验证证据，交由用户按需选择下一步（进入独立 [`code-review`](../code-review/SKILL.md) 或执行 [`unslop`](../unslop/SKILL.md)）；**非平凡或核心改动的 Direct MR 进入 [`ship-workflow`](../ship-workflow/SKILL.md) 首次 push / 开 MR 前，必须先完成独立 [`code-review`](../code-review/SKILL.md) 并清零 `blocker`/`should`**，不得绕过评审直投 MR。仅当调用方显式声明外层编排已强制绑定当前 `HEAD` 的独立评审阶段时，才可由外层编排接管后续评审阶段。提交/看护与体验验收分别由 [`ship-workflow`](../ship-workflow/SKILL.md)、[babysit](../engineering-playbooks/playbooks/babysit.md)、[`ux-acceptance`](../ux-acceptance/SKILL.md) 与 [`retro`](../retro/SKILL.md) 承接。
 
 ### 正式变异测试
 

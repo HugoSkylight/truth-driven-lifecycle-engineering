@@ -2,9 +2,9 @@
 
 **你负责恢复点。** 读前一轮的轨迹，不重做。
 
-1. 先读 Issue 评论里的中断交接快照（[progress](../../ship-workflow/references/progress.md)）、关联 MR 与分支，或用户给出的仓库外快照路径。
+1. 先读**原生 Issue 进度评论或已接受 SSOT**中的中断交接快照（[progress](../../ship-workflow/references/progress.md)）、关联 MR 与分支；仓外临时文件仅作辅助索引，若引用的临时文件已消失或被清理，立即按实时 Git/源码/工单重建事实，不依赖失效本地路径臆测。
 2. 没有快照时只读当前工作区对应的宿主会话记录，不跨工作区扫描其它项目的私有会话。
-3. 按 [implement](../../implement/SKILL.md) 实时重读 Git ancestry、Issue、MR/PR 与 Parent Plan DAG 前沿。不从快照或前一代理的自述推定远端状态。
+3. 按 [implement](../../implement/SKILL.md) 实时重读 Git ancestry、Issue、MR/PR 与 Parent Plan DAG 前沿。不从快照或前一代理的自述推定远端状态；若前序会话因上下文退化触发交接，先逐条对照当前源码核实其未验证结论。
 4. 重建运行状态，包括分支与 worktree、已落地内容、待办项、已做的决定。人类裁决以原话与出处为准，代理摘要不是原始裁决。
 5. 对比已完成与待完成，点名恢复点。不重跑前一轮的复现，不重做已完成的工作，只复核影响剩余工作的结论。
 6. 读快照链接的材料，包括用户要求保留的问题或清单。

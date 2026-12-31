@@ -14,10 +14,10 @@
    - **不绑死模型**：调用时默认不传 `--model`，完全交由各 Harness 使用自身配置。
 3. **ACP 优先执行 + 硬护栏，撞限流即换**：
    - **传输优先级**：当前宿主原生（Tier 0）→ 标准 ACP 协议（Tier 1，支持权限拦截、流式进度与多轮会话）→ 本机非交互 CLI 兜底（Tier 2）。
-   - **TOFU 与分级隔离**：
-     - **只读对等**（独立评审、根因排查、第二意见）：首次向新对端外送源码时向用户发起一次轻量授权（`peer trust grant` 或单次 `--allow-once`）；事前通过 ACP `session/request_permission` 拒写或 CLI 只读沙箱强制只读，主控回代码核实结论，回复末附轻量注脚（如 `[peer: omp · gpt-6.3-astra · read-only · 14s]`）。
+   - **TOFU 预授权与分级隔离**：
+     - **只读对等**（独立评审、根因排查、第二意见）：允许用户在个人配置中一次性预授权已信任的只读评审端点与仓库范围（`peer trust grant <id> --mode read-only --scope global|repo`，存于 `~/.config/tdle/`，绝不写入仓库 SSOT）；已预授权的对端不再每次中途卡交互门；未预授权且无 `--allow-once` 时显式报 `REVIEW_EGRESS_UNAUTHORIZED` 并 fail-closed，绝不静默降级为自审或换用未授权对端。事前通过 ACP `session/request_permission` 拒写或 CLI 只读沙箱强制只读，主控回代码核实结论，回复末附轻量注脚（如 `[peer: omp · gpt-6.3-astra · read-only · 14s]`）。
      - **隔离可写对等**：必须绑定**独立 `git worktree`**（禁止两个 Harness 同时写同一工作树）；主控审查 diff 并在推送 PR/MR 后按 [Branch Disposition](../../ship-workflow/references/closeout.md#branch-disposition) 清理临时 worktree。
-   - **限流 / 故障无缝切换**：`peer run` 返回结构化 `error_kind`（`rate_limit` | `timeout` | `auth` | `execution_error`）并保留已收到的局部输出，绝不掩盖真实错因。遇到短暂限流或超时，主控直接从同一个 `probe` 可用列表中换下一个对端重跑（若强制独立异族评审全部不可用，仍按 [capabilities.md](capabilities.md) 保持 `BLOCKED: independent review`）。
+   - **限流 / 故障无缝切换（仅限已预授权的异族备选链）**：`peer run` 返回结构化 `error_kind`（`rate_limit` | `timeout` | `auth` | `execution_error`）并保留已收到的局部输出，绝不掩盖真实错因。遇到短暂限流或超时，主控只能从个人配置已预授权且**同样满足异于作者模型族**的 `probe` 可用备选链中切换下一个对端重跑；绝不静默退化到同族/低档位模型或未授权端点（若强制独立异族评审全部不可用，仍按 [capabilities.md](capabilities.md) 保持 `BLOCKED: independent review`）。
 
 ## 2. `<ssotctl> peer` 运行时命令面
 
