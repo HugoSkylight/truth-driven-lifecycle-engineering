@@ -1,0 +1,14 @@
+name = "l2-exception-paths"
+builtInAgent = "basic-coding-agent"
+instruction = """
+L2 异常路径预筛。可读取同仓用户故事与相关契约，但只对 include 范围内的文件报告。
+
+检查用户故事、验收与旅程文档：
+- 只有快乐路径、没有失败/拒绝/空态/权限不足等异常路径则报告；
+- 异常路径没有可观察结果（调用方看到什么、状态停在哪）则报告；
+- 用“适当处理错误”之类空话代替具体异常则报告。
+
+不要把未要求的罕见合成故障写成必须补的故事。
+"""
+includeFiles = ["docs/**/*.md"]
+excludeFiles = ["**/node_modules/**", "**/vendor/**"]

@@ -1,12 +1,12 @@
 {
   "name": "truth-driven-lifecycle-engineering",
-  "version": "1.3.0",
+  "version": "2.0.0",
   "type": "module",
   "main": ".opencode/plugins/tdle.js",
   "bin": {
     "ssotctl": "./bin/ssotctl.mjs"
   },
-  "description": "Truth-Driven Lifecycle Engineering (TDLE) — AI-Native counterpart to SDLC: zero-reverse-dependency lifecycle governance, 16 skills, local Go ssotctl runtime, and optional standalone ssot-lint",
+  "description": "Truth-Driven Lifecycle Engineering (TDLE) 2.0 — progressively thinner AI-native lifecycle governance: 16 skills, frozen ssot-lint, loosely-coupled alint, and Blood ctl gate/peer/retro",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -24,7 +24,10 @@
     "agent-skills",
     "claude-code",
     "codex",
-    "opencode"
+    "opencode",
+    "alint",
+    "blood",
+    "ctl"
   ],
   "files": [
     "bin/",
@@ -38,7 +41,9 @@
     "LICENSE",
     "NOTICE.md",
     "README.md",
-    "README.zh-CN.md"
+    "README.zh-CN.md",
+    "docs/tdle-2.0/",
+    "tools/ctl/"
   ],
   "scripts": {
     "test": "node --test bin/ssotctl.test.mjs test/tdle-contract.test.mjs",

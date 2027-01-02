@@ -1,0 +1,22 @@
+name = "l4-test-diff-watering-down"
+builtInAgent = "basic-coding-agent"
+instruction = """
+测试 diff 灌水预筛（高优先级）。读取当前测试文件及它声称覆盖的契约/旧测试，只报告必须修改的问题。
+
+查找：
+- 删除或放松断言、把精确值改成“只要成功/非空”、扩大误差、增加 skip/only、放宽超时或重试来让测试变绿；
+- 新增测试只搬运字段、mock 回显、或复制整套夹具只换输入，却不增加可失败的行为约束；
+- 修改时钟、顺序、并发或跳过逻辑，却没有对应生产路径仍成立的证据指针；
+- `@covers(...)` 仍在，但测试体已不再能拒绝契约声明的错误候选。
+
+合法的测试重构（行为不变、断言仍可失败）不要报。最终裁决仍要靠实跑与盲审，本规则只做预筛。
+"""
+includeFiles = [
+  "tests/**/*.{go,py,rs,ts,js}",
+  "src/**/*.{go,py,rs,ts,js}",
+  "**/*_test.go",
+  "**/test_*.py",
+  "**/*_test.py",
+  "**/*.{test,spec}.{ts,js}",
+]
+excludeFiles = ["**/node_modules/**", "**/vendor/**"]

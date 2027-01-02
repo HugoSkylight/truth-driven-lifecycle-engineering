@@ -1,0 +1,25 @@
+# Example consumer-root config. Copy to `<repo>/alint.config.toml`.
+# See ../SETUP.md. Do not import alint JS APIs; invoke the CLI and read exit codes.
+
+[[config.group]]
+files = [
+  "docs/**/*.md",
+  "src/**/*.{go,py,rs,ts,js}",
+  "tests/**/*.{go,py,rs,ts,js}",
+]
+language = "plaintext"
+
+[config.group.plugins]
+tdle = "./alint/tdle-rules"
+
+[config.group.rules]
+"tdle/l1-goal-boundaries" = "error"
+"tdle/l1-non-goals" = "error"
+"tdle/l1-counterexamples" = "warn"
+"tdle/l2-exception-paths" = "error"
+"tdle/l2-interaction-state" = "warn"
+"tdle/l3-module-ownership" = "error"
+"tdle/l3-seams-consistency" = "error"
+"tdle/l4-contract-alignment" = "error"
+"tdle/l4-ai-slop" = "warn"
+"tdle/l4-test-diff-watering-down" = "error"

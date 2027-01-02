@@ -33,7 +33,9 @@ $env:TDLE_ONLY_LINT="1"; irm https://github.com/HugoSkylight/truth-driven-lifecy
 
 ## 零配置默认与可选 `.ssot-lint.json`
 
-无需配置文件即可运行（自动使用内置默认扫描目录与共享前缀）。仅在仓库存在自定义源码根、跨进程服务映射或存量白名单时，在仓库根目录放置 `.ssot-lint.json`（兼容旧仓库的 `docs/.ssot.json` 只读回退，忽略已退役字段）。详见 [spec/VERIFICATION-SPEC.md](spec/VERIFICATION-SPEC.md)。
+无需配置文件即可运行（自动使用内置默认扫描目录与共享前缀）。仅在仓库存在自定义源码根、跨进程服务映射或存量白名单时，在仓库根目录放置 `.ssot-lint.json`（兼容旧仓库的 `docs/.ssot.json` 只读回退，忽略已退役字段）。可选字段 `high_risk_paths`（glob/前缀列表）供 `truth-mode` / `ctl` 强制升级；解析实现见 [`FROZEN.md`](FROZEN.md)（TDLE 2.0 起规则基线冻结，仅允许该配置面与缺陷修复）。
+
+详见 [spec/VERIFICATION-SPEC.md](spec/VERIFICATION-SPEC.md)。
 
 ## 贡献者本地构建与测试
 

@@ -1,0 +1,14 @@
+name = "l3-module-ownership"
+builtInAgent = "basic-coding-agent"
+instruction = """
+L3 模块归属预筛。读取 docs/architecture/ownership.md 与 modules 文档（若存在），只对 include 范围内的文件报告。
+
+检查：
+- 新增或改动的生产路径没有模块 owner，或同时被两个模块认领且无共享前缀说明则报告；
+- 文档把实现目录、脚本或测试目录写成业务模块却无归属理由则报告；
+- 模块职责描述与 ownership 登记不一致则报告。
+
+仓库尚无 L3 文档且本次也未改架构时，不要强迫补齐历史债。
+"""
+includeFiles = ["docs/**/*.md", "src/**/*.{go,py,rs,ts,js}"]
+excludeFiles = ["**/node_modules/**", "**/vendor/**", "**/*_test.go", "**/*_test.py"]

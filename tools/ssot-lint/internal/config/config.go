@@ -91,6 +91,10 @@ type Config struct {
 	E2EHarnessRuntimes       []string
 	LegacyContractRoot       string
 	LegacyUnclaimedAllowlist map[string]struct{}
+	// HighRiskPaths is an optional list of repo-relative globs or path prefixes.
+	// Consumers (truth-mode / ctl) treat matching dirty paths as forced escalation.
+	// ssot-lint itself only parses and validates this frozen config field.
+	HighRiskPaths []string
 }
 
 type ValidationError struct {
@@ -315,6 +319,38 @@ func Load(repoRoot string) (Config, error) {
 		}
 	}
 
+	if v, ok := raw["high_risk_paths"]; ok {
+		items, err := validateNonEmptyStrList(v, "high_risk_paths", cfgPath)
+		if err != nil {
+			return Config{}, err
+		}
+		normalized := make([]string, 0, len(items))
+		seen := make(map[string]struct{}, len(items))
+		for i, item := range items {
+			entry := strings.TrimSpace(item)
+			if entry == "" {
+				return Config{}, &ValidationError{Msg: fmt.Sprintf("%s: 'high_risk_paths[%d]' must be a non-empty string", cfgPath, i)}
+			}
+			if filepath.IsAbs(entry) || strings.HasPrefix(entry, "/") {
+				return Config{}, &ValidationError{Msg: fmt.Sprintf("%s: 'high_risk_paths[%d]' must be repo-relative (got %s)", cfgPath, i, pyQuote(entry))}
+			}
+			for _, component := range strings.FieldsFunc(entry, func(r rune) bool { return r == '/' || r == '\\' }) {
+				if component == ".." {
+					return Config{}, &ValidationError{Msg: fmt.Sprintf("%s: 'high_risk_paths[%d]' must not contain '..' path components", cfgPath, i)}
+				}
+			}
+			if strings.ContainsAny(entry, "\x00\r\n") {
+				return Config{}, &ValidationError{Msg: fmt.Sprintf("%s: 'high_risk_paths[%d]' must not contain control characters", cfgPath, i)}
+			}
+			if _, dup := seen[entry]; dup {
+				continue
+			}
+			seen[entry] = struct{}{}
+			normalized = append(normalized, entry)
+		}
+		cfg.HighRiskPaths = normalized
+	}
+
 	return cfg, nil
 }
 
@@ -524,6 +560,49 @@ func DiscoverRepoRoot(start string) (string, error) {
 		}
 	}
 	return abs, nil
+}
+
+// PathMatchesHighRisk reports whether relPath matches any configured high_risk_paths
+// entry. Entries may be exact prefixes (with optional trailing '/') or simple '**' globs
+// limited to a single trailing '/**' or embedded '*' segments via path.Match semantics
+// after normalizing '**' to '*'.
+func PathMatchesHighRisk(relPath string, patterns []string) bool {
+	rel := path.Clean("/" + strings.TrimPrefix(filepath.ToSlash(relPath), "/"))
+	rel = strings.TrimPrefix(rel, "/")
+	if rel == "." {
+		rel = ""
+	}
+	for _, raw := range patterns {
+		pat := filepath.ToSlash(strings.TrimSpace(raw))
+		if pat == "" {
+			continue
+		}
+		if strings.HasSuffix(pat, "/**") {
+			prefix := strings.TrimSuffix(pat, "/**")
+			if rel == prefix || strings.HasPrefix(rel, prefix+"/") {
+				return true
+			}
+			continue
+		}
+		if strings.HasSuffix(pat, "/") {
+			prefix := strings.TrimSuffix(pat, "/")
+			if rel == prefix || strings.HasPrefix(rel, prefix+"/") {
+				return true
+			}
+			continue
+		}
+		if !strings.ContainsAny(pat, "*?[") {
+			if rel == pat || strings.HasPrefix(rel, pat+"/") {
+				return true
+			}
+			continue
+		}
+		matched, err := path.Match(strings.ReplaceAll(pat, "**", "*"), rel)
+		if err == nil && matched {
+			return true
+		}
+	}
+	return false
 }
 
 func ResolveRepo(repoFlag string) (string, error) {

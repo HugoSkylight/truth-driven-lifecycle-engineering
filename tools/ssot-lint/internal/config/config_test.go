@@ -81,6 +81,7 @@ func TestLoadFullOverridesAndPreservesOrder(t *testing.T) {
 		"e2e_runtime_peer_patterns": {"billing": "\\bBillingClient\\b"},
 		"e2e_harness_runtimes": ["scenario-runner", "scenario-runner"],
 		"legacy_contract_root": "docs/architecture/archive",
+		"high_risk_paths": ["docs/contracts/**", "tools/ssot-lint/", "docs/contracts/**", "cli/internal/peer/"],
 		"gitlab_issue_status_labels": {"blocked": ["ignored-retired-key"]},
 		"design_surfaces": {"web/DESIGN.md": {"css_paths": ["ignored-retired-key.css"]}}
 	}`
@@ -128,6 +129,25 @@ func TestLoadFullOverridesAndPreservesOrder(t *testing.T) {
 	}
 	if cfg.LegacyContractRoot != "docs/architecture/archive" {
 		t.Fatalf("legacy_contract_root got %q", cfg.LegacyContractRoot)
+	}
+	if !reflect.DeepEqual(cfg.HighRiskPaths, []string{"docs/contracts/**", "tools/ssot-lint/", "cli/internal/peer/"}) {
+		t.Fatalf("high_risk_paths got %v", cfg.HighRiskPaths)
+	}
+}
+
+func TestLoadHighRiskPathsValidation(t *testing.T) {
+	dir := t.TempDir()
+	writeSSOTConfig(t, dir, `{"high_risk_paths": ["../etc/passwd"]}`)
+	if _, err := Load(dir); err == nil {
+		t.Fatalf("expected validation error for .. component")
+	}
+	writeSSOTConfig(t, dir, `{"high_risk_paths": ["/abs"]}`)
+	if _, err := Load(dir); err == nil {
+		t.Fatalf("expected validation error for absolute path")
+	}
+	writeSSOTConfig(t, dir, `{"high_risk_paths": ""}`)
+	if _, err := Load(dir); err == nil {
+		t.Fatalf("expected validation error for non-array high_risk_paths")
 	}
 }
 
@@ -287,5 +307,21 @@ func TestLoadRejectsInvalidUTF8(t *testing.T) {
 	var verr *ValidationError
 	if !errors.As(err, &verr) || !strings.Contains(err.Error(), "invalid UTF-8 byte sequence") {
 		t.Fatalf("err=%v", err)
+	}
+}
+
+func TestPathMatchesHighRisk(t *testing.T) {
+	patterns := []string{"docs/contracts/**", "pkg/auth/", "internal/ledger/*.go"}
+	if !PathMatchesHighRisk("docs/contracts/x/a.md", patterns) {
+		t.Fatalf("expected docs/contracts glob match")
+	}
+	if !PathMatchesHighRisk("pkg/auth/token.go", patterns) {
+		t.Fatalf("expected prefix match")
+	}
+	if !PathMatchesHighRisk("internal/ledger/book.go", patterns) {
+		t.Fatalf("expected *.go match")
+	}
+	if PathMatchesHighRisk("pkg/other/x.go", patterns) {
+		t.Fatalf("unexpected match")
 	}
 }

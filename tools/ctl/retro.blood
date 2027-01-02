@@ -1,0 +1,83 @@
+namespace ctl
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct RetroMetrics {
+    fingerprint: str,
+    first_pass_gate_rate: f64,
+    gate_runs: u64,
+    gate_first_pass: u64,
+    token_cost_estimate: u64,
+    turn_cost: u64,
+    alint_stats_note: str,
+}
+
+/// Local-only retro metrics. Never scrapes external platforms.
+pub fn load_or_default(repo: str) -> RetroMetrics needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed, std.json.Bad } {
+    let path = "${repo}/.tdle/retro-metrics.json"
+    if !std.sys.Fs.exists(path)? {
+        return RetroMetrics {
+            fingerprint: "",
+            first_pass_gate_rate: 0.0,
+            gate_runs: 0,
+            gate_first_pass: 0,
+            token_cost_estimate: 0,
+            turn_cost: 0,
+            alint_stats_note: "alint stats not collected",
+        }
+    }
+    let text = std.sys.Fs.read_text(path)?
+    std.json.decode<RetroMetrics>(text)?
+}
+
+pub fn record_gate_result(repo: str, passed_first: bool, tokens: u64, turns: u64) -> RetroMetrics needs { std.sys.Host } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.sys.Nonzero } {
+    let fp = snapshot_fingerprint(repo.clone())?
+    let m = load_or_default(repo.clone())?
+    let gate_runs = m.gate_runs + 1
+    let gate_first_pass = if passed_first { m.gate_first_pass + 1 } else { m.gate_first_pass }
+    let rate = if gate_runs == 0 {
+        0.0
+    } else {
+        gate_first_pass.to_f64() / gate_runs.to_f64()
+    }
+    let alint_note = collect_alint_stats_note(repo.clone())
+    let next = RetroMetrics {
+        fingerprint: fp,
+        first_pass_gate_rate: rate,
+        gate_runs,
+        gate_first_pass,
+        token_cost_estimate: m.token_cost_estimate + tokens,
+        turn_cost: m.turn_cost + turns,
+        alint_stats_note: alint_note,
+    }
+    std.sys.Fs.make_dir_all("${repo}/.tdle")?
+    let encoded = std.json.encode(next)
+    std.sys.write_text("${repo}/.tdle/retro-metrics.json", encoded)?
+    next
+}
+
+fn collect_alint_stats_note(repo: str) -> str needs { std.sys.Process, std.sys.Fs } {
+    let configured = (std.sys.Fs.exists("${repo}/alint.config.toml") ?? false)
+        || (std.sys.Fs.exists("${repo}/alint.config.ts") ?? false)
+    if !configured {
+        return "alint not configured"
+    }
+    let code = run_status(repo, "alint", ["stats", "--help"])
+    if code == 0 {
+        "alint stats CLI available (run `alint stats` locally for details)"
+    } else {
+        "alint configured; stats subcommand unavailable or failed (exit=${code})"
+    }
+}
+
+test "retro metrics default rate" {
+    let m = RetroMetrics {
+        fingerprint: "x",
+        first_pass_gate_rate: 0.0,
+        gate_runs: 0,
+        gate_first_pass: 0,
+        token_cost_estimate: 0,
+        turn_cost: 0,
+        alint_stats_note: "n/a",
+    }
+    assert(m.gate_runs == 0)
+}

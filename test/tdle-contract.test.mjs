@@ -853,7 +853,10 @@ test("code-review, implement, ship-workflow, capabilities, and unslop close the 
   assert.match(shipWorkflow, /独立评审准入（非平凡 \/ 核心 Direct MR）/);
   assert.match(submit, /非平凡或核心改动的 Direct MR 须在首次 push \/ 开 MR 前完成独立 \[`code-review`\]/);
 
-  // 2. Bounded incremental re-review on confirmed blocker / high-risk fixes
+  // 2. TDLE 2.0 three-stage funnel + bounded incremental re-review
+  assert.match(codeReview, /三阶段漏斗/);
+  assert.match(codeReview, /ssot-lint/);
+  assert.match(codeReview, /alint --dirty/);
   assert.match(codeReview, /有界增量复审/);
   assert.match(codeReview, /修复增量 diff \+ 受影响不变量/);
   assert.match(rubric, /有界复核/);

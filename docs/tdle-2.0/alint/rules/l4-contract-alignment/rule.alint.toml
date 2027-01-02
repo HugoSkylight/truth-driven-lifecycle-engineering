@@ -1,0 +1,18 @@
+name = "l4-contract-alignment"
+builtInAgent = "basic-coding-agent"
+instruction = """
+L4 契约对齐预筛。读取相关 Contract、E2E/FT/PBT 账本与测试，只对 include 范围内的文件报告。
+
+检查：
+- 实现或测试声称覆盖某契约行为，但契约中不存在对应 seam、不变量或账本 ID 则报告；
+- 契约 Reject / Hold 被实现或测试改写成更弱条件则报告；
+- `@covers(...)` 只当作索引指针：指向不存在的账本 ID 要报告；仅有 @covers 字样、没有可失败断言，也要报告。
+
+通过与否的最终证据仍是实跑、PBT 与变异，本规则只做低成本预筛。
+"""
+includeFiles = [
+  "docs/contracts/**/*.md",
+  "src/**/*.{go,py,rs,ts,js}",
+  "tests/**/*.{go,py,rs,ts,js}",
+]
+excludeFiles = ["**/node_modules/**", "**/vendor/**"]

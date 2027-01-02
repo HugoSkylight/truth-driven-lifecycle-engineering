@@ -1,13 +1,15 @@
 ---
 name: engineering-playbooks
 description: >
-  专项工程执行剧本库（与 SSOT 仓库解耦，任何项目可用）。按需单跳路由到 13 套独立操作剧本：
-  排障与性能（bug-fix、perf-issue、hillclimb、runtime-forensics、trace-forensics）、
+  Opt-in 归档：专项工程执行剧本库。默认热路径不触发。仅当用户点名或显式要求专项剧本时使用。
+  按需单跳路由到 13 套独立操作剧本：排障与性能（bug-fix、perf-issue、hillclimb、runtime-forensics、trace-forensics）、
   原型与像素对齐（prototype、visual-parity）、看护与会话连续性（babysit、session-pickup、pause-safely）、
   跨 MR 链路体检（chain-audit）、Skill 编写与盲测（authoring-a-skill、eval）。常规 L1-L4 设计、实施与交付走 truth-mode / to-* / implement / ship-workflow，不进本 skill。
 ---
 
 # Engineering Playbooks
+
+**归档 / opt-in。** 默认会话路由不加载本 skill。重新纳入热路径或把散文步骤晋升进 `alint` 前，先读 [ARCHIVE.md](ARCHIVE.md) 的 A/B Holdout 协议与 `>= 2` 次真实交付复发门槛。
 
 专项任务操作剧本单跳索引。一次只按当前任务读取**命中的 1 份剧本**，步骤原样抄入清单，跳过项写 `skip: <reason>`，不一次全读。
 

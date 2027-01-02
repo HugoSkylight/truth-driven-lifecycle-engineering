@@ -1,0 +1,13 @@
+name = "l1-non-goals"
+builtInAgent = "basic-structured"
+instruction = """
+L1 非目标预筛。只报告必须修改的问题。
+
+若当前文件是 L1 使命/目标文档：
+- 没有明确非目标（这次不做什么）则报告；
+- 非目标与目标互相吞掉、或非目标空泛到无法阻止范围膨胀则报告。
+
+若当前文件是下游故事、计划或实现说明，却把 L1 已排除的事项重新写成要做的范围，报告该扩张。
+"""
+includeFiles = ["docs/**/*.md"]
+excludeFiles = ["**/node_modules/**", "**/vendor/**"]

@@ -1,0 +1,94 @@
+namespace ctl
+
+/// Snapshot fingerprint for Decision Cards / gate evidence binding.
+/// Prefer git HEAD SHA; when `.git` is absent, fall back to deterministic
+/// workspace content SHA-256 via python3 (Blood 0.0.30 stdlib has Blake3, not SHA-256).
+pub fn snapshot_fingerprint(repo: str) -> str needs { std.sys.Process, std.sys.Fs } fails { std.sys.IoError, std.sys.Nonzero } {
+    if std.sys.Fs.exists("${repo}/.git")? {
+        let out = run_capture(repo.clone(), "git", ["rev-parse", "HEAD"])?
+        let sha = out.trim()
+        if sha.len() == 40 || sha.len() == 64 {
+            return "git:${sha}"
+        }
+    }
+    let digest = content_sha256(repo)?
+    "dirsha256:${digest}"
+}
+
+fn content_sha256(repo: str) -> str needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let py = """
+import hashlib, os, sys
+root = sys.argv[1]
+skip = {'.git','node_modules','__pycache__','.venv','target','dist','.alintcache','cli/dist','site/.vitepress'}
+h = hashlib.sha256()
+paths = []
+for dirpath, dirnames, filenames in os.walk(root):
+    dirnames[:] = [d for d in dirnames if d not in skip and not d.startswith('.blood')]
+    rel_dir = os.path.relpath(dirpath, root)
+    if rel_dir == '.':
+        rel_dir = ''
+    for name in filenames:
+        if name.endswith(('.exe','.png','.jpg','.jpeg','.gif','.webp','.mp4','.pdf')):
+            continue
+        rel = name if not rel_dir else os.path.join(rel_dir, name)
+        paths.append(rel.replace('\\\\','/'))
+for rel in sorted(paths):
+    h.update(rel.encode())
+    h.update(b'\\0')
+    try:
+        with open(os.path.join(root, rel), 'rb') as f:
+            while True:
+                chunk = f.read(1024 * 1024)
+                if not chunk:
+                    break
+                h.update(chunk)
+    except OSError:
+        h.update(b'<unreadable>')
+    h.update(b'\\0')
+sys.stdout.write(h.hexdigest())
+"""
+    run_capture(repo.clone(), "python3", ["-c", py, repo.clone()])?
+}
+
+pub fn run_capture(cwd: str, program: str, args: [str]) -> str needs { std.sys.Process } fails { std.sys.IoError, std.sys.Nonzero } {
+    let cmd = std.sys.command(program)
+    std.sys.in_dir(mut cmd, cwd)
+    for a in args {
+        std.sys.arg(mut cmd, a)
+    }
+    let out = std.sys.Process.run(cmd)?
+    out.stdout.clone()
+}
+
+pub fn run_status(cwd: str, program: str, args: [str]) -> i32 needs { std.sys.Process } {
+    let cmd = std.sys.command(program)
+    std.sys.in_dir(mut cmd, cwd)
+    for a in args {
+        std.sys.arg(mut cmd, a)
+    }
+    let result = try { std.sys.Process.run(cmd)? } catch {
+        std.sys.Nonzero { output } => {
+            return exit_to_i32(output.status)
+        }
+        std.sys.IoError { .. } => {
+            return 127
+        }
+    }
+    exit_to_i32(result.status)
+}
+
+fn exit_to_i32(st: std.sys.Exit) -> i32 {
+    match st {
+        std.sys.Exit.Code { code } => code.to_i32(),
+        std.sys.Exit.Signal { number } => 128 + number.to_i32(),
+        std.sys.Exit.Unknown => 1,
+    }
+}
+
+test "fingerprint memfs marker" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.write("README.md", std.bytes.of_str("hello"))?
+        assert(std.sys.Fs.exists("README.md")?)
+        assert(!std.sys.Fs.exists(".git")?)
+    }
+}
