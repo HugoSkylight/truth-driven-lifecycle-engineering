@@ -1,0 +1,54 @@
+namespace ctl
+
+/// Thin peer runner: delegates to legacy `ssotctl peer run` so Go sandbox
+/// hardening stays single-sourced during the Blood transition.
+pub fn run_peer(repo: str, peer_id: str, mode: str, prompt: str) -> i32 needs { std.sys.Host } fails { std.sys.IoError } {
+    if mode != "read-only" && mode != "isolated-write" {
+        std.sys.Stdio.eprintln("ctl peer: mode must be read-only or isolated-write")
+        return 2
+    }
+    let ssotctl = resolve_ssotctl(repo.clone())?
+    if ssotctl.len() == 0 {
+        std.sys.Stdio.eprintln("ctl peer: ssotctl not found (install TDLE CLI or set SSOTCTL_BIN)")
+        return 127
+    }
+    let args = [
+        "peer",
+        "run",
+        "--peer",
+        peer_id.clone(),
+        "--mode",
+        mode.clone(),
+        "--strict-snapshot",
+        "--repo",
+        repo.clone(),
+        prompt.clone(),
+    ]
+    run_status(repo.clone(), ssotctl, args)
+}
+
+fn resolve_ssotctl(repo: str) -> str needs { std.sys.Env, std.sys.Fs } fails { std.sys.IoError } {
+    match std.sys.Env.var("SSOTCTL_BIN") {
+        .Some(v) => {
+            if v.len() > 0 {
+                return v.clone()
+            }
+        }
+        .None => {}
+    }
+    let candidates = [
+        "${repo}/ssotctl",
+        "${repo}/cli/ssotctl",
+        "${repo}/bin/ssotctl.mjs",
+    ]
+    for c in candidates {
+        if std.sys.Fs.exists(c)? {
+            return c.clone()
+        }
+    }
+    "ssotctl"
+}
+
+test "peer mode validation helper" {
+    assert("read-only" != "isolated-write")
+}

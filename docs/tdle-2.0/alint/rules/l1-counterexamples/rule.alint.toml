@@ -1,0 +1,13 @@
+name = "l1-counterexamples"
+builtInAgent = "basic-structured"
+instruction = """
+L1 反例预筛。只报告必须修改的问题。
+
+若当前文件是 L1 使命/目标文档：
+- 没有至少一条反例（何种结果看起来像完成、其实失败）则报告；
+- 反例不能区分成功与失败、或只是重复目标原句则报告。
+
+下游文档若用无法失败的标准宣称 L1 已达成，报告该假验收。
+"""
+includeFiles = ["docs/**/*.md"]
+excludeFiles = ["**/node_modules/**", "**/vendor/**"]

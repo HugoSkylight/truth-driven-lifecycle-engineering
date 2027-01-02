@@ -1,4 +1,7 @@
 # Truth-Driven Lifecycle Engineering (TDLE)
+<!-- TDLE-2.0-BANNER -->
+
+> **TDLE 2.0**: progressively thinner hot path, loosely-coupled [`alint`](docs/tdle-2.0/alint/SETUP.md), frozen `ssot-lint`, and Blood [`ctl`](tools/ctl/README.md). Decision Card: [`docs/tdle-2.0/decision-card.md`](docs/tdle-2.0/decision-card.md). Playbooks/principles are opt-in archives.
 
 [![CI](https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/actions/workflows/ci.yml/badge.svg)](https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/HugoSkylight/truth-driven-lifecycle-engineering)](https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/releases/latest)

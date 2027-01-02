@@ -253,13 +253,34 @@ func Run(ctx context.Context, cfgDir string, req RunRequest) (RunResult, error) 
 	}
 
 	// 2. Pre-run snapshot & clean-worktree gate for isolated-write.
-	before := TakeSnapshot(cwd)
-	if mode == ModeIsolatedWrite && before.IsGit && len(before.Files) > 0 && !req.Force {
-		res.Status = "dirty_workspace"
-		res.ErrorKind = "dirty_workspace"
-		res.Error = fmt.Sprintf("isolated-write requires a clean git worktree (%d dirty file(s) in %s)", len(before.Files), cwd)
-		return res, nil
+	// Auto-create a disposable git worktree when .git exists so writes stay isolated.
+	runCwd := cwd
+	var worktreePath string
+	if mode == ModeIsolatedWrite {
+		beforeGate := TakeSnapshot(cwd)
+		if beforeGate.IsGit {
+			if len(beforeGate.Files) > 0 && !req.Force {
+				res.Status = "dirty_workspace"
+				res.ErrorKind = "dirty_workspace"
+				res.Error = fmt.Sprintf("isolated-write requires a clean git worktree (%d dirty file(s) in %s)", len(beforeGate.Files), cwd)
+				return res, nil
+			}
+			wt, wtErr := createIsolatedWorktree(cwd)
+			if wtErr != nil {
+				res.OK = false
+				res.Status = "worktree_error"
+				res.ErrorKind = "worktree_error"
+				res.Error = wtErr.Error()
+				return res, nil
+			}
+			worktreePath = wt
+			runCwd = wt
+			defer removeIsolatedWorktree(cwd, wt)
+		}
+		// No .git: gracefully skip worktree; run in-place with snapshot audit only.
 	}
+
+	before := TakeSnapshot(runCwd)
 
 	timeoutSec := req.TimeoutSec
 	if timeoutSec <= 0 {
@@ -287,7 +308,7 @@ func Run(ctx context.Context, cfgDir string, req RunRequest) (RunResult, error) 
 		acpRes, err := RunACP(runCtx, ACPCallRequest{
 			Command: bin,
 			Args:    chosen.Args,
-			Cwd:     cwd,
+			Cwd:     runCwd,
 			Prompt:  req.Prompt,
 			Mode:    mode,
 			Model:   req.Model,
@@ -301,7 +322,7 @@ func Run(ctx context.Context, cfgDir string, req RunRequest) (RunResult, error) 
 		deniedPerm = acpRes.DeniedPermissions
 		callErr = err
 	case TransportCLI:
-		answer, sessionID, callErr = runCLIAdapter(runCtx, *chosen, bin, cwd, req, mode)
+		answer, sessionID, callErr = runCLIAdapter(runCtx, *chosen, bin, runCwd, req, mode)
 		currentModel = req.Model
 		if currentModel == "" {
 			currentModel = probeCLIDefaultModel(chosen.CLIKind, req.Getenv)
@@ -315,9 +336,12 @@ func Run(ctx context.Context, cfgDir string, req RunRequest) (RunResult, error) 
 	res.SessionID = sessionID
 	res.CurrentModel = currentModel
 	res.DeniedPermissions = deniedPerm
+	if worktreePath != "" {
+		res.Warning = strings.TrimSpace(res.Warning + " isolated_worktree=" + worktreePath)
+	}
 
-	// 3. Post-run workspace snapshot (advisory in shared worktrees; hard error only with StrictSnapshot).
-	after := TakeSnapshot(cwd)
+	// 3. Post-run workspace snapshot. TDLE 2.0: read-only mutation is always a hard failure.
+	after := TakeSnapshot(runCwd)
 	touched := TouchedPaths(before, after)
 	headChanged := before.IsGit && after.IsGit && before.Head != after.Head
 	workspaceChanged := headChanged || len(touched) > 0
@@ -333,26 +357,44 @@ func Run(ctx context.Context, cfgDir string, req RunRequest) (RunResult, error) 
 		res.ErrorKind = kind
 		res.Error = callErr.Error()
 		if mode == ModeReadOnly && workspaceChanged {
+			res.ReadOnlyViolation = true
 			res.Warning = fmt.Sprintf("workspace changed during read-only run (head_changed=%v touched=%d)", headChanged, len(touched))
 		}
 		return res, nil
 	}
 
 	if mode == ModeReadOnly && workspaceChanged {
-		if req.StrictSnapshot {
-			res.OK = false
-			res.Status = "read_only_violation"
-			res.ErrorKind = "read_only_violation"
-			res.ReadOnlyViolation = true
-			res.Error = fmt.Sprintf("read-only guardrail triggered: head_changed=%v touched=%v", headChanged, touched)
-			return res, nil
-		}
-		res.Warning = fmt.Sprintf("workspace changed during read-only run (head_changed=%v touched=%d); verify whether caused by concurrent work", headChanged, len(touched))
+		res.OK = false
+		res.Status = "read_only_violation"
+		res.ErrorKind = "read_only_violation"
+		res.ReadOnlyViolation = true
+		res.Error = fmt.Sprintf("read-only guardrail triggered: head_changed=%v touched=%v", headChanged, touched)
+		return res, nil
 	}
 
 	res.OK = true
 	res.Status = "ok"
 	return res, nil
+}
+
+func createIsolatedWorktree(repo string) (string, error) {
+	tmp, err := os.MkdirTemp("", "tdle-peer-wt-*")
+	if err != nil {
+		return "", fmt.Errorf("create isolated worktree dir: %w", err)
+	}
+	branch := fmt.Sprintf("tdle-peer/%d", time.Now().UnixNano())
+	cmd := exec.Command("git", "-C", repo, "worktree", "add", "--detach", tmp, "HEAD")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		_ = os.RemoveAll(tmp)
+		return "", fmt.Errorf("git worktree add failed: %w (%s)", err, strings.TrimSpace(string(out)))
+	}
+	_ = branch // reserved for future named-worktree mode
+	return tmp, nil
+}
+
+func removeIsolatedWorktree(repo, wt string) {
+	_ = exec.Command("git", "-C", repo, "worktree", "remove", "--force", wt).Run()
+	_ = os.RemoveAll(wt)
 }
 
 func runCLIAdapter(ctx context.Context, spec PeerSpec, bin, cwd string, req RunRequest, mode TrustMode) (string, string, error) {
@@ -410,6 +452,10 @@ func runCLIAdapter(ctx context.Context, spec PeerSpec, bin, cwd string, req RunR
 
 	case "agy":
 		args = append(args, "-p", req.Prompt, "--output-format", "json")
+		if mode == ModeReadOnly {
+			// Antigravity CLI: prefer plan/read-only permission surface when available.
+			args = append(args, "--permission-mode", "plan")
+		}
 		if req.Model != "" {
 			args = append(args, "--model", req.Model)
 		}
@@ -422,6 +468,9 @@ func runCLIAdapter(ctx context.Context, spec PeerSpec, bin, cwd string, req RunR
 
 	case "omp":
 		args = append(args, "-p", req.Prompt)
+		if mode == ModeReadOnly {
+			args = append(args, "--permission-mode=plan")
+		}
 		if req.Model != "" {
 			args = append(args, "--model="+req.Model)
 		}
@@ -431,13 +480,30 @@ func runCLIAdapter(ctx context.Context, spec PeerSpec, bin, cwd string, req RunR
 
 	case "opencode":
 		args = append(args, "run", req.Prompt)
+		if mode == ModeReadOnly {
+			args = append(args, "--permission", "plan")
+		}
 		if req.Model != "" {
 			args = append(args, "--model", req.Model)
 		}
 
 	default:
 		// Generic custom CLI peer: pass configured args, feed prompt via stdin.
+		// Read-only: append a conventional sandbox hint when the peer did not already set one.
 		args = append(args, spec.Args...)
+		if mode == ModeReadOnly {
+			hasSandboxHint := false
+			for _, a := range args {
+				low := strings.ToLower(a)
+				if strings.Contains(low, "read-only") || strings.Contains(low, "readonly") || strings.Contains(low, "permission") {
+					hasSandboxHint = true
+					break
+				}
+			}
+			if !hasSandboxHint {
+				args = append(args, "--tdle-sandbox=read-only")
+			}
+		}
 		stdinData = []byte(req.Prompt)
 	}
 

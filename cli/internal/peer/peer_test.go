@@ -474,7 +474,7 @@ func TestACPClientReadOnlyInterceptionStreamingAndNonMaskingErrors(t *testing.T)
 		t.Fatalf("expected streamed output, got %q", streamBuf.String())
 	}
 
-	// 3. Shared-workspace concurrent file change during read-only run -> advisory warning (not hard failure).
+	// 3. TDLE 2.0: read-only workspace mutation is always a hard failure (StrictSnapshot optional/redundant).
 	t.Setenv("TDLE_ACP_BEHAVIOR", "mutate")
 	res, err = Run(context.Background(), cfgDir, RunRequest{
 		PeerID:   "mock-acp",
@@ -486,14 +486,14 @@ func TestACPClientReadOnlyInterceptionStreamingAndNonMaskingErrors(t *testing.T)
 		LookPath: lookPath,
 	})
 	if err != nil {
-		t.Fatalf("Run mutate advisory err: %v", err)
+		t.Fatalf("Run mutate hard-fail err: %v", err)
 	}
-	if !res.OK || !res.WorkspaceChanged || res.Warning == "" || len(res.TouchedFiles) == 0 {
-		t.Fatalf("expected advisory warning without failing shared worktree, got %+v", res)
+	if res.OK || !res.ReadOnlyViolation || res.Status != "read_only_violation" || len(res.TouchedFiles) == 0 {
+		t.Fatalf("expected hard read_only_violation, got %+v", res)
 	}
 	_ = os.Remove(filepath.Join(workDir, "leaked.txt"))
 
-	// 4. With StrictSnapshot=true -> hard read_only_violation.
+	// 4. StrictSnapshot=true remains accepted and still hard-fails the same way.
 	res, err = Run(context.Background(), cfgDir, RunRequest{
 		PeerID:         "mock-acp",
 		Mode:           ModeReadOnly,

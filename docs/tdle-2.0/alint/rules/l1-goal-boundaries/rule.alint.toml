@@ -1,0 +1,15 @@
+name = "l1-goal-boundaries"
+builtInAgent = "basic-structured"
+instruction = """
+L1 目标边界预筛。只报告必须修改的问题，没有问题就返回空 findings。
+
+若当前文件是 L1 使命/目标文档（如 docs/MISSION.md 或同等目标陈述）：
+- 缺少可观察的成功边界（做成什么样算完成）则报告；
+- 目标写成无法验收的口号、愿景堆砌或与当前产品无关的扩张则报告；
+- 把实现细节、框架选型或未裁决方案写成目标事实则报告。
+
+若当前文件不是 L1 文档，但 diff 明显改写了产品目标却没有对应 L1 边界，报告并指出应回到 L1 owner。
+不要赞美写得好的段落。
+"""
+includeFiles = ["docs/**/*.md"]
+excludeFiles = ["**/node_modules/**", "**/vendor/**"]

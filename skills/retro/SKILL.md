@@ -37,7 +37,7 @@ disable-model-invocation: true
    | 测试有效性（可选） | 哪些测试从不拦回归？哪些只重复别的测试已拦住的变异体？ | 仅在用户要求或仓库已接入 `test-kill-matrix` 时启用，按[逐测试杀伤矩阵](../implement/references/validation.md#逐测试杀伤矩阵)取证；未接入时报 `NOT_RUN: 未接入 测试杀伤矩阵` |
 
 4. **定处置与验证闭环**：
-   - 按[本地 Harness 复查](../implement/references/harness-checkpoints.md)「从复查到流程优化」区分执行纠正、流程修订候选与证据不足；落成机制时按[把教训编码进结构](../engineering-principles/principles/encode-lessons-in-structure.md) 取最强可行档位并选既有 owner。**2 次成类（Rule of Two）**：单次古怪会话是孤例不是规则，只留在原 Issue/MR，不建持久机制；同类失误累计出现 ≥2 次才归类推进结构化修复或规则修订。
+   - 按[本地 Harness 复查](../implement/references/harness-checkpoints.md)「从复查到流程优化」区分执行纠正、流程修订候选与证据不足；落成机制时取最强可行档位并选既有 owner（确定性检查、`ssot-lint`、`alint` 规则或既有 skill）。归档原则 [把教训编码进结构](../engineering-principles/principles/encode-lessons-in-structure.md) 仅在用户点名时 opt-in。**2 次成类（Rule of Two）**：单次古怪会话是孤例不是规则，只留在原 Issue/MR，不建持久机制；同类失误在真实交付中累计出现 ≥2 次才归类推进结构化修复或规则修订。把散文晋升进 `alint` 前，还须按 [`engineering-principles/ARCHIVE.md`](../engineering-principles/ARCHIVE.md) 做旗舰模型与轻量模型（含 Kimi）的 A/B Holdout。
    - **减法优先与动作标签**：每条规则/流程候选标明动作——`PRUNE`（删过时/无效规则）、`MERGE`（合并去重）、`PROMOTE`（升格为确定性检查并**删原散文**）、`TUNE`（收窄触发条件或调整探索预算）；尽量不靠“再加一段加粗文字”凑修补。
    - **Holdout 留出验证（防过拟合）**：凡提议新增/加严检查、修改 skill/rules 或删减规则的候选，必须按 [rsi-loop.md](references/rsi-loop.md#3-holdout-留出验证防过拟合) 同时写明 **Trigger 触发样本**（复现原故障/非法 case）与 **Holdout 留出对照样本**（至少 1–2 个未参与起草本次改动的例行合法场景）；未实跑验证前必须标注 `UNVERIFIED_CANDIDATE`。
 5. **报告**：按严重度或减熵收益排序，每条一行或一小节：动作标签（`PRUNE | MERGE | PROMOTE | TUNE`）、类别、发现、证据、建议落点（owner 文件或 target）、机制档位、Trigger + Holdout 验证方式。没有发现时写明实际覆盖的来源与类别；证据不足的写「未评估」。

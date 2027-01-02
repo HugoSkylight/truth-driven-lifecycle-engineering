@@ -1,0 +1,14 @@
+name = "l3-seams-consistency"
+builtInAgent = "basic-coding-agent"
+instruction = """
+L3 Seams 一致性预筛。读取模块文档中的 ## Seams 与相关 L4 契约，只对 include 范围内的文件报告。
+
+检查：
+- 跨模块调用没有接缝声明，或接缝签名与契约 <<seam>> 不一致则报告；
+- 接缝只写方向不写输入/输出/失败语义则报告；
+- 模块文档与契约对同一接缝给出互相冲突的名字或方向则报告。
+
+不要要求为模块内部私有函数补接缝。
+"""
+includeFiles = ["docs/**/*.md"]
+excludeFiles = ["**/node_modules/**", "**/vendor/**"]

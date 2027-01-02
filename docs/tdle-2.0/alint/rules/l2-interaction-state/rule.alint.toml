@@ -1,0 +1,14 @@
+name = "l2-interaction-state"
+builtInAgent = "basic-coding-agent"
+instruction = """
+L2 交互与状态约束预筛。可读取相关 UX/故事文档，只对 include 范围内的文件报告。
+
+检查：
+- 交互步骤缺少前置状态、禁止状态或完成后状态则报告；
+- 同一用户动作在不同文档里导向互相冲突的状态则报告；
+- 把实现控件名当成业务状态、或漏掉加载/失败/无权限等已声明交互态则报告。
+
+无 UI 的仓库：若故事声明了业务状态机，同样检查状态迁移是否闭合。
+"""
+includeFiles = ["docs/**/*.md"]
+excludeFiles = ["**/node_modules/**", "**/vendor/**"]

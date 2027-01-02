@@ -1,0 +1,195 @@
+namespace ctl
+
+const VERSION: str = "0.2.0-blood"
+
+pub fn main() -> u8 needs { std.sys.Host } {
+    try {
+        dispatch()?
+    } catch {
+        std.sys.IoError { .. } => {
+            std.sys.Stdio.eprintln("ctl io error")
+            2
+        }
+        std.sys.Nonzero { .. } => {
+            std.sys.Stdio.eprintln("ctl command failed")
+            1
+        }
+        std.Malformed { .. } => {
+            std.sys.Stdio.eprintln("ctl malformed input")
+            2
+        }
+        std.json.Bad { .. } => {
+            std.sys.Stdio.eprintln("ctl json error")
+            2
+        }
+    }
+}
+
+fn dispatch() -> u8 needs { std.sys.Host } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed, std.json.Bad } {
+    let args = std.os.args()
+    // Blood std.os.args()[0] is the first user argument (program name already stripped).
+    if args.len() < 1 {
+        print_help()
+        return 2
+    }
+    let cmd = args.get_cloned(0).unwrap_or("".clone())
+    match cmd {
+        "version" => {
+            std.sys.Stdio.write_out("ctl ${VERSION} (blood 0.0.30)\n")?
+            0
+        }
+        "help" | "-h" | "--help" => {
+            print_help()
+            0
+        }
+        "gate" => cmd_gate(args)?
+        "peer" => cmd_peer(args)?
+        "retro" => cmd_retro(args)?
+        "setup" => {
+            print_setup()
+            0
+        }
+        _ => {
+            std.sys.Stdio.eprintln("unknown command: ${cmd}")
+            print_help()
+            2
+        }
+    }
+}
+
+fn print_help() needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("ctl — TDLE 2.0 ultra-thin unified binary (Blood)")
+    std.sys.Stdio.eprintln("usage: ctl <gate|peer|retro|setup|version> [args]")
+    std.sys.Stdio.eprintln("  gate [--repo DIR]     Aggregate ssot-lint + alint --dirty + tests + blind-review")
+    std.sys.Stdio.eprintln("  peer --peer ID --mode read-only|isolated-write --prompt TEXT [--repo DIR]")
+    std.sys.Stdio.eprintln("  retro [--repo DIR] [--record-pass|--record-fail] [--tokens N] [--turns N]")
+    std.sys.Stdio.eprintln("  setup                 Print Blood/alint/ssot-lint setup notes")
+    std.sys.Stdio.eprintln("  version")
+}
+
+fn print_setup() needs { std.sys.Stdio } {
+    std.sys.Stdio.eprintln("TDLE 2.0 ctl setup")
+    std.sys.Stdio.eprintln("- Blood toolchain: curl -fsSL https://blood-lang.org/install.sh | sh  (verified 0.0.30)")
+    std.sys.Stdio.eprintln("- Build: cd tools/ctl && blood check && blood test && blood build -o ../../bin/ctl")
+    std.sys.Stdio.eprintln("- alint (loose): npm i -D @alint-js/cli; copy docs/tdle-2.0/alint templates; add .alintcache to .gitignore")
+    std.sys.Stdio.eprintln("- ssot-lint: frozen Go baseline under tools/ssot-lint (high_risk_paths config only)")
+    std.sys.Stdio.eprintln("- Peer sandbox: prefer `ctl peer` / `ssotctl peer run --mode read-only|isolated-write`")
+    std.sys.Stdio.eprintln("- Blood note: SHA-256 fingerprint uses python3 hashlib; stdlib provides Blake3 only")
+}
+
+fn repo_from_args(args: Vec<str>, default_repo: str) -> str {
+    let i: u64 = 0
+    loop (i = 0) {
+        if i + 1u64 >= args.len() {
+            break default_repo.clone()
+        }
+        let a = args.get_cloned(i).unwrap_or("".clone())
+        if a == "--repo" {
+            break args.get_cloned(i + 1u64).unwrap_or(default_repo.clone())
+        }
+        continue(i + 1u64)
+    }
+}
+
+fn cwd_repo() -> str needs { std.sys.Env } {
+    match std.sys.Env.var("PWD") {
+        .Some(v) => v.clone(),
+        .None => ".",
+    }
+}
+
+fn cmd_gate(args: Vec<str>) -> u8 needs { std.sys.Host } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let repo = repo_from_args(args, cwd_repo())
+    let report = run_gate(repo)?
+    let encoded = std.json.encode(report)
+    std.sys.Stdio.write_out(encoded)?
+    std.sys.Stdio.write_out("\n")?
+    if report.ok {
+        for c in report.checks.view_of() {
+            if c.status is .Fail {
+                return 1
+            }
+        }
+        0
+    } else {
+        1
+    }
+}
+
+fn cmd_peer(args: Vec<str>) -> u8 needs { std.sys.Host } fails { std.sys.IoError } {
+    let repo = repo_from_args(args, cwd_repo())
+    let peer_id = flag_value(args, "--peer").unwrap_or("".clone())
+    let mode = flag_value(args, "--mode").unwrap_or("read-only".clone())
+    let prompt = flag_value(args, "--prompt").unwrap_or("".clone())
+    if peer_id.len() == 0 || prompt.len() == 0 {
+        std.sys.Stdio.eprintln("ctl peer requires --peer and --prompt")
+        return 2
+    }
+    let code = run_peer(repo, peer_id, mode, prompt)?
+    if code <= 0 {
+        0
+    } else if code > 255 {
+        255
+    } else {
+        code.to_u8()
+    }
+}
+
+fn cmd_retro(args: Vec<str>) -> u8 needs { std.sys.Host } fails { std.sys.IoError, std.Malformed, std.json.Bad, std.sys.Nonzero } {
+    let repo = repo_from_args(args, cwd_repo())
+    let tokens = parse_u64_flag(args, "--tokens").unwrap_or(0)
+    let turns = parse_u64_flag(args, "--turns").unwrap_or(0)
+    let record_pass = has_flag(args, "--record-pass")
+    let record_fail = has_flag(args, "--record-fail")
+    let metrics = if record_pass || record_fail {
+        record_gate_result(repo, record_pass && !record_fail, tokens, turns)?
+    } else {
+        load_or_default(repo)?
+    }
+    let encoded = std.json.encode(metrics)
+    std.sys.Stdio.write_out(encoded)?
+    std.sys.Stdio.write_out("\n")?
+    0
+}
+
+fn has_flag(args: Vec<str>, name: str) -> bool {
+    for a in args.view_of() {
+        if a == name {
+            return true
+        }
+    }
+    false
+}
+
+fn flag_value(args: Vec<str>, name: str) -> Option<str> {
+    let i: u64 = 0
+    loop (i = 0) {
+        if i + 1u64 >= args.len() {
+            break .None
+        }
+        let a = args.get_cloned(i).unwrap_or("".clone())
+        if a == name {
+            break args.get_cloned(i + 1u64)
+        }
+        continue(i + 1u64)
+    }
+}
+
+fn parse_u64_flag(args: Vec<str>, name: str) -> Option<u64> {
+    match flag_value(args, name) {
+        .Some(v) => {
+            let n = try { std.num.parse_u64(v)? } catch { _ => return .None }
+            .Some(n)
+        }
+        .None => .None,
+    }
+}
+
+test "version constant" {
+    assert(VERSION.starts_with("0.2.0"))
+}
+
+test "repo_from_args reads --repo" {
+    let args = ["gate", "--repo", "/tmp/x"].to_vec()
+    assert(repo_from_args(args, ".") == "/tmp/x")
+}

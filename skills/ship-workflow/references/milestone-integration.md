@@ -64,6 +64,6 @@ Unit `done` 与 `CARRIER delivered` 都按 commit ancestry 判定，不得改写
 
 ## Landing（merge-ready 停步 vs 显式授权合入）
 
-- **merge-ready 停步（默认）**：按 [babysit](../../engineering-playbooks/playbooks/babysit.md) 将 MR 推进至 merge-ready（pipeline 成功、必需审批通过、`detailed_merge_status` 可合入、无未决 `blocker/should` 评审项）后立即停止，交由人工确认合并。
+- **merge-ready 停步（默认）**：将 MR 推进至 merge-ready（pipeline 成功、必需审批通过、`detailed_merge_status` 可合入、无未决 `blocker/should` 评审项）后立即停止，交由人工确认合并。专项看护步骤见归档剧本 [babysit](../../engineering-playbooks/playbooks/babysit.md)，仅在用户点名时 opt-in。
 - **显式授权合入（[ship-workflow](../SKILL.md)）**：进入消费仓默认分支的直推 MR 与根 MR，每次 merge 都须取得当前用户针对具体 MR、target branch 与 verified head SHA 的明确授权；当用户已明确授权本 Plan 向非消费仓默认分支 `Target` 栈式推进时，树内达标的 Unit MR 合入解析后的非消费仓默认分支 `Target` 按 [interaction gates](interaction-gates.md) 复用该授权。提交 merge 前回读并核对当前 target、head、审批、pipeline 和随 merge 关票或删除分支的副作用，证据变化则按 [interaction gates](interaction-gates.md) 重新核对授权。使用 `glab mr merge <iid> --sha <verified-head> --auto-merge=false`，中间 MR 禁用 squash。树内自叶向根合入，子 Unit 先入父分支，Unit 入集成分支，最后根 MR 入消费仓默认分支；兄弟 MR 互不阻塞。每次合入后实时回读 target ancestry（`git merge-base --is-ancestor`）并对照 Parent Plan DAG 刷新可执行前沿。
 - GitLab 必需审批、pipeline 与 merge 检查对每个 Unit MR 与根 MR 原样生效：项目未强制 pipeline 成功时也要求当前 head pipeline 成功，不修改审批规则、不跳过 pipeline、不以本地结果代替。

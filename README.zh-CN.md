@@ -1,4 +1,7 @@
 # Truth-Driven Lifecycle Engineering (TDLE)
+<!-- TDLE-2.0-BANNER -->
+
+> **TDLE 2.0**：默认热路径继续变薄；松耦合 [`alint`](docs/tdle-2.0/alint/SETUP.md)；冻结 `ssot-lint`；Blood [`ctl`](tools/ctl/README.md)。决策卡：[`docs/tdle-2.0/decision-card.md`](docs/tdle-2.0/decision-card.md)。playbooks/principles 为 opt-in 归档。
 
 [![CI](https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/actions/workflows/ci.yml/badge.svg)](https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/HugoSkylight/truth-driven-lifecycle-engineering)](https://github.com/HugoSkylight/truth-driven-lifecycle-engineering/releases/latest)

@@ -1,0 +1,193 @@
+namespace ctl
+
+@derive(std.Eq, std.Show, std.Json)
+pub enum CheckStatus {
+    Pass,
+    Fail,
+    Skipped,
+    Unavailable,
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct CheckResult {
+    name: str,
+    status: CheckStatus,
+    detail: str,
+    exit_code: i32,
+}
+
+@derive(std.Eq, std.Show, std.Json)
+pub struct GateReport {
+    ok: bool,
+    fingerprint: str,
+    checks: Vec<CheckResult>,
+}
+
+/// Stateless gate: aggregates four hard checks. No local persistent state machine.
+pub fn run_gate(repo: str) -> GateReport needs { std.sys.Host } fails { std.sys.IoError, std.sys.Nonzero, std.Malformed } {
+    let fp = snapshot_fingerprint(repo.clone())?
+    let checks = Vec.new<CheckResult>()
+    checks.push(check_ssot_lint(repo.clone())?)
+    checks.push(check_alint_dirty(repo.clone())?)
+    checks.push(check_project_tests(repo.clone())?)
+    checks.push(check_blind_review(repo.clone(), fp.clone())?)
+
+    let ok = true
+    for c in checks.view_of() {
+        if c.status is .Fail {
+            ok = false
+        }
+    }
+    GateReport { ok, fingerprint: fp, checks }
+}
+
+fn check_ssot_lint(repo: str) -> CheckResult needs { std.sys.Process, std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
+    let bin = resolve_tool(repo.clone(), "ssot-lint", ["tools/ssot-lint/ssot-lint", "bin/ssot-lint"])?
+    if bin.len() == 0 {
+        return CheckResult {
+            name: "ssot-lint",
+            status: .Unavailable,
+            detail: "ssot-lint binary not found on PATH or under tools/ssot-lint",
+            exit_code: 127,
+        }
+    }
+    let code = run_status(repo.clone(), bin.clone(), ["ownership", "--repo", repo.clone()])
+    let detail = "ownership exit=${code}"
+    let final_code = code
+    if std.sys.Fs.exists("${repo}/docs/contracts")? {
+        let c2 = run_status(repo.clone(), bin.clone(), ["contract", "--all", "--repo", repo.clone()])
+        detail = "${detail}; contract --all exit=${c2}"
+        if c2 != 0 {
+            final_code = c2
+        }
+    }
+    if final_code == 0 {
+        CheckResult { name: "ssot-lint", status: .Pass, detail, exit_code: 0 }
+    } else {
+        CheckResult { name: "ssot-lint", status: .Fail, detail, exit_code: final_code }
+    }
+}
+
+fn check_alint_dirty(repo: str) -> CheckResult needs { std.sys.Process, std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
+    let configured = std.sys.Fs.exists("${repo}/alint.config.toml")?
+        || std.sys.Fs.exists("${repo}/alint.config.ts")?
+        || std.sys.Fs.exists("${repo}/.alint/config.toml")?
+    if !configured {
+        return CheckResult {
+            name: "alint --dirty",
+            status: .Skipped,
+            detail: "no alint.config.toml/.ts or .alint/config.toml — skip (loose coupling)",
+            exit_code: 0,
+        }
+    }
+    let bin = resolve_tool(repo.clone(), "alint", [])?
+    if bin.len() == 0 {
+        return CheckResult {
+            name: "alint --dirty",
+            status: .Unavailable,
+            detail: "alint configured but CLI not on PATH",
+            exit_code: 127,
+        }
+    }
+    let code = run_status(repo.clone(), bin, ["--dirty"])
+    if code == 0 {
+        CheckResult { name: "alint --dirty", status: .Pass, detail: "exit=0", exit_code: 0 }
+    } else {
+        CheckResult { name: "alint --dirty", status: .Fail, detail: "exit=${code}", exit_code: code }
+    }
+}
+
+fn check_project_tests(repo: str) -> CheckResult needs { std.sys.Process, std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
+    let codes = Vec.new<i32>()
+    let details = Vec.new<str>()
+
+    if std.sys.Fs.exists("${repo}/go.mod")? {
+        let code = run_status(repo.clone(), "go", ["test", "./..."])
+        codes.push(code)
+        details.push("go test ./... exit=${code}")
+    }
+    if std.sys.Fs.exists("${repo}/tools/ssot-lint/go.mod")? {
+        let code = run_status("${repo}/tools/ssot-lint", "go", ["test", "./..."])
+        codes.push(code)
+        details.push("tools/ssot-lint go test ./... exit=${code}")
+    }
+    if std.sys.Fs.exists("${repo}/package.json")? {
+        let code = run_status(repo.clone(), "npm", ["test", "--silent"])
+        codes.push(code)
+        details.push("npm test exit=${code}")
+    }
+    if codes.len() == 0 {
+        return CheckResult {
+            name: "project-tests",
+            status: .Unavailable,
+            detail: "no go.mod or package.json test surface found",
+            exit_code: 127,
+        }
+    }
+    let failed = false
+    for c in codes.view_of() {
+        if c != 0 {
+            failed = true
+        }
+    }
+    let detail = std.text.join(details, "; ")
+    let has_bad_skip = detail.contains("NOT_RUN") || (detail.contains("skipped=") && !detail.contains("skipped=0"))
+    if has_bad_skip {
+        return CheckResult {
+            name: "project-tests",
+            status: .Fail,
+            detail: "tests reported NOT_RUN or skipped!=0: ${detail}",
+            exit_code: 1,
+        }
+    }
+    if failed {
+        CheckResult { name: "project-tests", status: .Fail, detail, exit_code: 1 }
+    } else {
+        CheckResult { name: "project-tests", status: .Pass, detail, exit_code: 0 }
+    }
+}
+
+fn check_blind_review(repo: str, fingerprint: str) -> CheckResult needs { std.sys.Fs } fails { std.sys.IoError, std.Malformed } {
+    let path = "${repo}/.tdle/review-evidence.json"
+    if !std.sys.Fs.exists(path)? {
+        return CheckResult {
+            name: "blind-review",
+            status: .Unavailable,
+            detail: "missing .tdle/review-evidence.json (0 blocker + fingerprint bind required when present)",
+            exit_code: 0,
+        }
+    }
+    let text = std.sys.Fs.read_text(path)?
+    let blockers_zero = text.contains("\"blockers\": 0") || text.contains("\"blocker\": 0") || text.contains("\"blockers\":0")
+    let fp_ok = text.contains(fingerprint)
+    if blockers_zero && fp_ok {
+        CheckResult {
+            name: "blind-review",
+            status: .Pass,
+            detail: "0 blocker and fingerprint matches ${fingerprint}",
+            exit_code: 0,
+        }
+    } else {
+        CheckResult {
+            name: "blind-review",
+            status: .Fail,
+            detail: "blockers_nonzero_or_fingerprint_mismatch fingerprint=${fingerprint}",
+            exit_code: 1,
+        }
+    }
+}
+
+fn resolve_tool(repo: str, name: str, rels: [str]) -> str needs { std.sys.Fs, std.sys.Env } fails { std.sys.IoError } {
+    for rel in rels {
+        let p = "${repo}/${rel}"
+        if std.sys.Fs.exists(p)? {
+            return p
+        }
+    }
+    name.clone()
+}
+
+test "check status enums" {
+    assert(CheckStatus.Pass is .Pass)
+    assert(!(CheckStatus.Fail is .Pass))
+}
